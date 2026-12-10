@@ -1,53 +1,54 @@
 ---
 layout: case-study
 title: "ApprovalFlow: Document Approval"
-description: "Engineering an accountable document workflow with explicit state, workspace isolation, and controlled file access."
+description: "How explicit workflow state, workspace isolation, and controlled file access support accountable document decisions."
 eyebrow: "ApprovalFlow / Engineering"
 headline: "Making Decisions"
 headline_em: "Traceable"
 permalink: /products/approvalflow/
 ---
 
-ApprovalFlow had to make document decisions traceable without making workflows brittle. A request needed to preserve who acted and when, distinguish review from authorization, and allow additional steps when a process proved incomplete. I worked through these constraints with the client's technical lead in recurring technical and design reviews, shaping the workflow rules and data boundaries around them.
+I worked with the client's technical lead in recurring technical and design meetings to shape ApprovalFlow for a government institution serving universities. We started from a concrete requirement: a document had to move through the right people and end in a decision the institution could trace. That meant preserving the order of actions, distinguishing review from approval, allowing the process to change in controlled ways, and keeping each university's data separate.
 
-The architecture separates the approval workflow, workspace data, file authorization, and commercial licensing. Requests advance through explicit states, each workspace owns a separate database, and files remain protected by application-level authorization even when an external editor needs access to them. Licensing sits outside the request path, so entitlement can change independently of workflow state.
+I designed the system around those responsibilities rather than treating approval as a button that changes a status. Its main components are a Next.js application and API, a control plane for workspace routing, a PostgreSQL database for each workspace, file storage, an external document editor, and a separate licensing service.
 
-<figure class="case-image">
-  <img src="/images/approvalflow.png" alt="ApprovalFlow sign-in screen" />
-  <figcaption>ApprovalFlow sign-in screen</figcaption>
-</figure>
+```mermaid
+flowchart LR
+    User["Requester or approver"] --> App["ApprovalFlow app and API"]
+    App --> Control["Control plane<br/>workspace and identity routing"]
+    Control --> Tenant["Workspace PostgreSQL database<br/>files, requests, steps, audit"]
+    App --> Storage["Local or S3-compatible file storage"]
+    Editor["ONLYOFFICE"] -->|"Authorized file access"| App
+    App --> License["Licensing service"]
+    License -->|"License-change webhook"| App
+    App --> Notify["Notification outbox"]
+```
 
-A document request is represented as an approval record with an ordered set of process steps. Each step has an assignee, type, outcome, and position. This gives the system a precise account of who may act next and what that action means.
+The first design problem was how to represent the request itself. A generic status field could say “pending” or “approved,” but it would not explain which person had acted, what kind of action they took, or what step should happen next. I modeled a request as an approval record with an ordered sequence of assigned steps. Each step has a type and an outcome, so the system can apply different rules to a review and an approval.
 
 ```mermaid
 flowchart TD
-    File["Eligible file and selected workflow"] --> Validate["Validate access and workflow"]
-    Validate --> Create["Create request, ordered steps, and file state in one transaction"]
-    Create --> Assignee["Route current step to its assigned participant"]
-    Assignee --> Action{"Review or approval?"}
-    Action -->|"Review"| Feedback["Record feedback and advance"]
-    Action -->|"Approval"| Decision{"Approve or deny"}
-    Decision -->|"Approve"| Advance["Advance to next step"]
-    Decision -->|"Deny"| Stop["Terminate request as denied"]
-    Feedback --> Advance
+    File["Eligible file and workflow"] --> Validate["Validate access and workflow"]
+    Validate --> Create["Create request, ordered steps, and file state"]
+    Create --> Assignee["Route current step to its assignee"]
+    Assignee --> Kind{"Review or approval?"}
+    Kind -->|"Review"| Feedback["Record feedback"]
+    Kind -->|"Approval"| Decision{"Approve or deny"}
+    Feedback --> Advance["Advance the sequence"]
+    Decision -->|"Approve"| Advance
+    Decision -->|"Deny"| Rejected["End as denied"]
     Advance --> More{"More steps?"}
     More -->|"Yes"| Assignee
     More -->|"No"| Complete["Complete the request"]
 ```
 
-The distinction between review and approval is enforced in the transition rules. A review records feedback and advances the request. An approval can approve or deny; denial ends the workflow. When a workflow includes approval, validation requires an approval step at the end. This reflects the institution's need to gather input without allowing feedback alone to stand in for authorization.
+That distinction mattered to the institution: feedback needed to be part of the formal process without being mistaken for authorization. A review records feedback and advances the request. An approval can approve or deny, and denial ends the workflow. When a workflow includes approval, validation requires approval at the end. Request creation writes the request, its ordered steps, and the file's transition into review in one PostgreSQL transaction, keeping the initial state together.
 
-Request creation writes the approval record, its ordered steps, and the file's transition into review in one PostgreSQL transaction. When an assignee acts, the service checks the actor and prerequisites, locks the current step, and confirms that it is still pending before advancing it. If two people submit an action against the same step, the lock and state check allow only the first valid transition. The database, rather than a stale client view, remains authoritative.
+The sequence also had to remain correct when requests were acted on concurrently. Only the assigned participant can act on the current step, and earlier steps must permit that action. Before changing the step, the API locks its database row and checks that it is still pending. If two actions arrive for the same step, the first valid transition wins and the stale action is rejected. This keeps the database state authoritative even if a person's browser is out of date.
 
-The ordered model is deliberately narrower than a general workflow engine. It supports sequential steps and controlled insertion of more work, rather than parallel branches or arbitrary conditional routing. That keeps the path and its outcome straightforward to inspect, while limiting the kinds of process variation the system can represent.
+A fixed sequence, however, could not account for every missing review. Restarting a request would discard progress; unrestricted editing would make the process hard to govern. I made the sequence extendable by participants with process-modification permission. They can insert a review or append steps after the request begins. The trade-off is that the final route may differ from the original one, but the change is an authorized part of the recorded process.
 
-The original sequence cannot anticipate every missing review. Freezing it would require restarting a request when someone discovers a needed step; allowing all participants to rewrite it would weaken accountability.
-
-ApprovalFlow permits a participant with process-modification permission to insert a review or append steps after a request has started. This preserves progress while keeping changes within an explicit permission boundary. The trade-off is that the workflow can evolve during execution, so its final sequence may differ from the one selected at submission.
-
-The institution needed a self-hosted installation for its own work and hosted workspaces for the universities it served. Each workspace required a separate data enclosure. Shared-database isolation, including row-level security, was considered, but did not satisfy the requirement for physical separation.
-
-ApprovalFlow separates workspace routing from workspace data. A control-plane database stores workspace and authentication-routing information. Each workspace has its own PostgreSQL database for operational data. In hosted mode, the control plane resolves the workspace from the user's session and routes the request to that database. Self-hosted mode runs with a single registered workspace.
+Next, I had to decide where workspace separation belonged. The institution needed both a self-hosted installation and hosted workspaces for the universities it served, with each workspace's data kept separate. Shared-database isolation, including row-level security, was considered, but did not meet the physical-separation requirement. So I separated routing from operational data: the control plane holds workspace and authentication-routing information, while each workspace has its own PostgreSQL database. In hosted mode, the application resolves the workspace from the user's session and routes requests to that database. Self-hosted mode runs with a single registered workspace.
 
 ```mermaid
 flowchart LR
@@ -60,41 +61,30 @@ flowchart LR
     end
 ```
 
-This makes the tenant boundary clear in the data layer and supports both hosted and self-hosted operation. It also means provisioning databases, running migrations, managing connections, and keeping identity state aligned require more operational work. Some identity updates use coordinated retries and rollback across the control plane and tenant databases; other user-management paths do not use that centralized synchronization service, so consistency handling is not uniform across every path.
+That choice makes the boundary clear in the data architecture and supports both deployment models. It also brings operational work: provisioning databases, running migrations, managing connections, and synchronizing identity across the control plane and workspace databases. Some identity updates use coordinated retries and rollback; other user-management paths do not use that centralized synchronization service, so the implementation is not uniform across every path.
 
-Commercial access is managed by a separate licensing service. ApprovalFlow requests the effective license for a client and workspace, then caches the returned entitlement. When the commercial agreement changes, the licensing service can revoke or change that entitlement and send a signed webhook that prompts ApprovalFlow to refresh its license state. This gives the company a way to adjust product access when financial commitments are not met, without making licensing part of each approval transaction.
+Files need their own boundary too. ApprovalFlow stores files locally or in S3-compatible storage, with tenant-scoped paths and administrator-managed migration between storage targets. Uploads are hashed for deduplication. Duplicate uploads by the same owner are prevented, and workspace-wide duplicate blocking can be configured. I kept that policy configurable in application code. The trade-off is that without a database uniqueness constraint, simultaneous identical uploads can still race. Since file bytes and their database record live in separate systems, a failed database write is handled with compensating cleanup rather than a single atomic transaction.
+
+For Office documents, I integrated ONLYOFFICE so people could edit within the workflow. The editor receives a signed, file-specific configuration, but ApprovalFlow remains responsible for authorization when the file is served. A signed file token alone is not enough to access it. This keeps document permissions with the application, while adding an editor service to the deployment.
+
+Licensing is another separate boundary. The company uses an external licensing service to manage client and workspace entitlements. That separation lets the company change or revoke a license when a client does not meet its financial agreement, without embedding that commercial decision in each approval workflow. ApprovalFlow caches license state and can refresh it in response to a signed license-change webhook. The exact timing and user-visible effect of a revocation depend on refresh and fallback behavior, so I would not claim that access changes instantaneously.
 
 ```mermaid
 sequenceDiagram
     participant Admin as Licensing administrator
     participant License as Licensing service
     participant App as ApprovalFlow
-    participant Workspace as Workspace database
 
-    Admin->>License: Change or revoke workspace entitlement
+    Admin->>License: Change or revoke entitlement
     App->>License: Request effective license
-    License-->>App: Signed entitlement
-    License-->>App: Signed license-change webhook
+    License-->>App: Return entitlement
+    License-->>App: Send signed change webhook
     App->>License: Refresh license state
-    App->>Workspace: Apply current product access
+    App->>App: Apply current product access
 ```
 
-Separating commercial entitlement from approval state keeps the workflow record focused on document decisions, while licensing remains a company-controlled access boundary. The application also caches license state and can fall back to a cached or default snapshot when refresh fails, so the exact timing and user-visible effect of a revocation depend on the refresh and fallback behavior.
+Finally, I kept notifications downstream of the decision. Approval state is committed to PostgreSQL first; notification work is queued separately in an outbox with deterministic identifiers to make repeated processing safe. A delayed notification therefore does not change the recorded decision. The outbox includes retry state, though the repository does not establish a periodic worker that guarantees every pending notification is replayed.
 
-Files are stored locally or in an S3-compatible service through a storage abstraction. Tenant-scoped paths keep files within their workspace. Administrators can migrate files between storage targets, which supports different operating environments without changing the approval model.
+Because the system records ordered steps and timestamps, it can report approval, rejection, and review status, completion duration, throughput, weekday timing, and per-step service-target performance. Those are measures the architecture makes available, not evidence by themselves of faster approvals or compliance with a particular standard.
 
-Uploads are hashed for deduplication. Duplicate uploads by the same owner are prevented, and workspace-wide blocking of identical content can be configured. These checks happen in application code rather than through a database uniqueness constraint. That keeps duplicate policy configurable, while leaving a race possible if identical uploads arrive simultaneously.
-
-The file record and stored bytes live in different systems, so they cannot be committed in one database transaction. If registering a file fails after storage succeeds, the application attempts to remove the uploaded bytes. This is compensating cleanup rather than an atomic transaction across PostgreSQL and object storage.
-
-For Office documents, ApprovalFlow integrates ONLYOFFICE. It receives a signed, file-specific configuration, while ApprovalFlow continues to check the user's session and relationship to the file when serving it. A signed file token alone does not grant access. This keeps authorization with the application and editing inside the workflow, with the operational cost of running an additional document service.
-
-The same separation applies to notifications. Workflow state is committed to PostgreSQL first. Notification work is queued separately in an outbox, using deterministic identifiers so repeated processing does not create duplicate in-app activity records. This keeps delayed email or notification delivery from changing the recorded approval outcome.
-
-The outbox includes retry state and backoff. The repository does not show a periodic worker that guarantees every pending notification will be replayed, and email failures are logged. In practice, the workflow remains authoritative even when a notification is delayed; notification delivery depends on the outbox processor being invoked.
-
-Because each step and timestamp is recorded, reports can derive approval, rejection, and review status, completion duration, monthly throughput, weekday timing, and per-step service-target performance. Managers can inspect how the process is moving, while auditors have a separate oversight role.
-
-These are measures available from the system's records, not proof of improved approval times or compliance with a particular standard. The architecture makes the process observable; conclusions about performance depend on how the institution uses and interprets that information.
-
-The result is a system in which a document's path is explicit, authorized participants can extend it when necessary, and the resulting decision remains tied to its recorded steps. The architecture makes those guarantees understandable at the workflow and database boundaries, while keeping file storage and notification delivery in supporting roles.
+The design centers on a traceable request state, then gives that state the boundaries it needs: workspace-owned data, controlled file access, and separate supporting services for editing, licensing, and notification. The product requirements explain why those boundaries exist. The architecture shows how they work together, and where their trade-offs sit.
