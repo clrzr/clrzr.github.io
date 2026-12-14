@@ -7,7 +7,6 @@ baseurl: ""
 # (pages with --- front matter will still be processed)
 include:
   - _pages
-  - images/headshot-michael.jpg
 
 # Don't output these to the built site
 exclude:
@@ -17,7 +16,6 @@ exclude:
   - sources/
   - master-profile.md
   - "*.jpeg"
-  - "*.jpg"
   - node_modules/
   - .git/
 
