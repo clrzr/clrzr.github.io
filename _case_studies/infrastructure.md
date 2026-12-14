@@ -1,80 +1,54 @@
 ---
 layout: case-study-infra
-title: "Platform Infrastructure — Case Study"
-description: "Multi-cloud production infrastructure across GCP, AWS, and Cloudflare — sized to match the software running on it, live for over 400 days."
+title: "Platform Infrastructure"
+description: "How a multi-cloud platform places production workloads across GCP, AWS, and Cloudflare."
 eyebrow: "Cloud · Infrastructure · DevOps"
 headline: "Platform"
 headline_em: "Infrastructure"
 pills:
-  - label: "Live · 400+ days"
-    live: true
   - label: "GCP · AWS · Cloudflare"
-  - label: "99%+ uptime"
-  - label: "Multi-cloud"
-stats:
-  - value: "400+"
-    line1: "Days continuous uptime"
-    line2: "primary instance"
-  - value: "99%+"
-    line1: "Production uptime"
-    line2: "all services"
-  - value: "6–7"
-    line1: "Active VMs under"
-    line2: "ongoing management"
-  - value: "10 min"
-    line1: "Daily maintenance window"
-    line2: "automated, self-restoring"
-  - value: "3"
-    line1: "Cloud providers"
-    line2: "in production"
+  - label: "Workload-specific placement"
 sections:
-  - label: "The approach"
+  - label: "The architecture"
     body:
-      - "Infrastructure decisions don't live in isolation from the software running on them. I designed the two together. When I was specifying instance types for the platform, I looked at what each service was actually doing at runtime before I picked anything. A process with low throughput requirements and no latency constraints doesn't need a multi-core machine. A high-call-volume service where throughput matters gets parallelised, and the server gets sized to match. Right-sizing isn't a billing exercise — it's a consequence of understanding what the software actually does."
-      - "The primary production instance has been live for over 400 days. It runs on a 10-minute daily maintenance window — automated backups and essential system tasks execute during that window, after which the instance restores itself and resumes full operation automatically. Outside that window: guaranteed uptime, 23 hours and 50 minutes every day."
-      - "The CI/CD pipeline was built from scratch using GitHub Actions. A developer pushes code. The action triggers, builds the service, packages it as a Docker image, pushes to the registry, and calls the deployment platform, which pulls the updated image and brings the service live. End to end, no manual steps."
-  - heading: "Google Cloud Platform"
-    subheading: "Primary production environment"
+      - "I approached infrastructure as a workload-placement problem, not a list of cloud products. The platform needed to run persistent services, scale containerized services, process business documents, and keep selected operations close to the edge. The goal was to give each workload a suitable runtime while keeping business rules in the services that own them."
+      - "The design keeps the production environment on GCP, puts Kuddle's document processing on AWS, and uses Cloudflare for edge workloads and object storage. Each provider has a defined role rather than acting as a general-purpose home for every service."
+    diagram: |
+      flowchart LR
+          subgraph GCP["GCP: primary production"]
+              Stateful["Stateful services"] --> GCE["Compute Engine"]
+              Containers["Containerized services"] --> Run["Cloud Run"]
+              Realtime["Authentication and real-time data"] --> Firebase["Firebase"]
+          end
+
+          subgraph AWS["AWS: Kuddle document processing"]
+              App["Kuddle service"] --> S3["S3 staging"]
+              S3 --> Bedrock["Bedrock extraction"]
+              Bedrock --> Result["Structured results for the application"]
+          end
+
+          subgraph CF["Cloudflare: edge and object storage"]
+              License["Licensing requests"] --> Worker["Worker"]
+              Worker --> D1["D1"]
+              Assets["Kuddle platform assets"] --> R2["R2"]
+          end
+  - heading: "Place each workload where it fits"
+    subheading: "Different runtimes for different jobs"
     body:
-      - "GCP is the primary production environment. Compute Engine hosts stateful services — the primary instance has been running continuously for over 400 days with the automated maintenance window described above. Cloud Run hosts the containerised microservices, pulled and deployed automatically through the GitHub Actions pipeline."
-      - "Firebase supports real-time data and authentication flows. The combination of Cloud Run for stateless services and Compute Engine for stateful ones was a deliberate choice: use managed, scalable containers where you can, and reserve persistent VM compute for what genuinely requires it."
+      - "GCP is the primary production environment. Stateful workloads use Compute Engine, while containerized services use Cloud Run. Firebase supports authentication and real-time data. This separates persistent compute from services that benefit from managed container execution. The trade-off is operating more than one runtime model, with distinct deployment and monitoring concerns."
+      - "For Kuddle's document workflow, AWS provides a separate processing boundary: files are staged in S3, then processed with Bedrock before structured results return to the application. Bedrock is the current extraction path; Textract was used previously. Keeping document processing outside the core financial service limits its direct coupling to a model provider, but adds an asynchronous workflow whose stored inputs and processing failures need deliberate handling."
+      - "Cloudflare handles edge workloads and object storage. The licensing service uses a Worker and D1, while Kuddle uses R2 for platform assets. These services put specific work and storage behind Cloudflare without moving the core business rules there. The trade-off is another provider boundary to manage for access, observability, and data movement."
     services:
-      - name: "Compute Engine"
-        desc: "Stateful services. Primary instance live 400+ days. 10-min automated maintenance window — self-restoring after each run."
-      - name: "Cloud Run"
-        desc: "Containerised microservices. Auto-deployed via GitHub Actions: push → build → Docker image → registry → live."
-      - name: "Firebase"
-        desc: "Real-time data and authentication flows."
-      - name: "Cost optimisation"
-        desc: "Server sizing informed by thread utilisation of the software running on it — not over-provisioned by default."
-  - heading: "Amazon Web Services"
-    subheading: "Business OS compute & document processing"
+      - name: "GCP"
+        desc: "Primary production. Compute Engine for stateful workloads, Cloud Run for containerized services, and Firebase for authentication and real-time data."
+      - name: "AWS"
+        desc: "Kuddle document processing. S3 provides staging and Bedrock performs document extraction."
+      - name: "Cloudflare"
+        desc: "Licensing Worker and D1, plus R2 object storage for Kuddle platform assets."
+  - label: "Deployment and trade-offs"
     body:
-      - "The Business OS layer runs on AWS. EC2 handles compute. S3 handles document and file storage, and is the entry point for the document processing pipeline: files land in S3, Textract extracts structured data from them, and that data flows into the application layer automatically."
-      - "This matters for the Business OS because a core part of its value is translating informal business documentation into structured financial data. Textract is what makes that pipeline work at scale without manual intervention. Bedrock provides AI model access within platform services where it's needed."
-    services:
-      - name: "EC2"
-        desc: "Core compute for Business OS service layer."
-      - name: "S3"
-        desc: "Document and file storage. Entry point for the Textract processing pipeline."
-      - name: "Textract"
-        desc: "Automated document processing — unstructured documents in, structured data out, fed directly to the application layer."
-      - name: "Bedrock"
-        desc: "AI model deployment and integration within platform services."
-  - heading: "Cloudflare"
-    subheading: "Edge, security & auxiliary infrastructure"
-    body:
-      - "Cloudflare handles the edge layer, security, and several specific infrastructure problems its services are uniquely well-suited for. The PEP pipeline is one example: a Cloudflare Worker reaches out to Politically Exposed Persons databases on a schedule, pulls the data, cleans and structures it, and stores it in a D1 edge database. The due diligence service queries D1 during KYC verification flows — at edge latency, without routing every query through a central backend."
-      - "The Spectrum configuration solves a specific problem with Nextcloud Talk, the platform's internal video calling feature. Talk uses WebRTC for peer-to-peer connections. Where direct peer connections can't be established, TURN/STUN relay is required — but TURN/STUN relies on non-HTTP TCP/UDP traffic, which doesn't route through standard Cloudflare proxy. Spectrum proxies that traffic, keeping Talk fully functional behind the Cloudflare layer."
-    services:
-      - name: "R2 — Backup pipeline"
-        desc: "Database backups scheduled, packaged, and stored in R2. Recovery point outside the primary cloud environment — essential for genuine resilience."
-      - name: "D1 + Workers"
-        desc: "Worker pipeline pulls PEP data on schedule, cleans and structures it, stores in D1 edge database. Queried by due diligence service during KYC flows at edge latency."
-      - name: "Spectrum"
-        desc: "Proxies WebRTC TURN/STUN relay traffic (non-HTTP TCP/UDP) for Nextcloud Talk, keeping internal video calling functional through the Cloudflare layer."
-      - name: "WAF"
-        desc: "Web Application Firewall rules configured across platform application endpoints and a separate WordPress property."
+      - "The repositories I inspected show GitHub Actions building Docker images and triggering Dokploy deployments for Kuddle and ApprovalFlow. They do not establish the deployment path for the GCP workloads, so I would not describe one shared deployment pipeline across all three providers."
+      - "The benefit of this arrangement is workload-specific placement: persistent services, containerized services, document processing, and edge workloads each have a fitting environment. The cost is coordinating provider-specific deployment, identity, monitoring, and recovery practices. Those boundaries need to stay explicit as the platform changes."
 nav_prev:
   href: "/kyc/"
   label: "Identity, KYC & Device Safety"

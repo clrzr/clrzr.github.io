@@ -55,6 +55,9 @@ layout: base
       </div>
       {% endif %}
     </div>
+    {% if section.diagram %}
+    <pre><code class="language-mermaid">{{ section.diagram | escape }}</code></pre>
+    {% endif %}
   </div>
   {% endfor %}
 
