@@ -10,6 +10,11 @@ permalink: /products/approvalflow/
 
 I worked with the client's technical lead in recurring technical and design meetings to shape ApprovalFlow for a government institution serving universities. We started from a concrete requirement: a document had to move through the right people and end in a decision the institution could trace. That meant preserving the order of actions, distinguishing review from approval, allowing the process to change in controlled ways, and keeping each university's data separate.
 
+<figure class="case-image">
+  <img src="/images/approvalflow.png" alt="ApprovalFlow document approval interface" loading="lazy" />
+  <figcaption>ApprovalFlow, the document approval interface.</figcaption>
+</figure>
+
 I designed the system around those responsibilities rather than treating approval as a button that changes a status. Its main components are a Next.js application and API, a control plane for workspace routing, a PostgreSQL database for each workspace, file storage, an external document editor, and a separate licensing service.
 
 ```mermaid
