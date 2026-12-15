@@ -1,0 +1,61 @@
+---
+layout: base
+title: "Glossary — Michael Ikirodah"
+description: "Plain-language definitions for the technical and financial systems terms used across this site."
+permalink: /glossary/
+---
+
+<main class="glossary-page">
+  <div class="glossary-wrap">
+    <header class="glossary-hero">
+      <p class="glossary-eyebrow">A field guide to the ideas behind the systems</p>
+      <h1>THE GLOSSARY</h1>
+      <p class="glossary-intro">Technical language should make complex systems easier to understand, not harder. Search for a term here, or explore highlighted terms across the site by hovering, focusing, or clicking them.</p>
+    </header>
+
+    <div class="glossary-search">
+      <label for="glossary-search-input">Find a term</label>
+      <input id="glossary-search-input" type="search" placeholder="Search the glossary" autocomplete="off">
+      <p id="glossary-result-count" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="glossary-list" id="glossary-list">
+      {% assign glossary_entries = site.data.glossary | sort: "term" %}
+      {% for entry in glossary_entries %}
+      <article class="glossary-entry" id="{{ entry.slug }}" data-search="{{ entry.term | downcase | escape }}{% for alias in entry.aliases %} {{ alias | downcase | escape }}{% endfor %}">
+        <div class="glossary-entry-heading">
+          <h2>{{ entry.term | escape }}</h2>
+          <span>{{ entry.category | escape }}</span>
+        </div>
+        <p class="glossary-definition">{{ entry.definition | escape }}</p>
+        <p>{{ entry.explanation | escape }}</p>
+      </article>
+      {% endfor %}
+      <p class="glossary-empty" id="glossary-empty" hidden>No matching terms. Try another search.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+  (() => {
+    const input = document.getElementById('glossary-search-input');
+    const entries = Array.from(document.querySelectorAll('.glossary-entry'));
+    const count = document.getElementById('glossary-result-count');
+    const empty = document.getElementById('glossary-empty');
+
+    function filterEntries() {
+      const query = input.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      entries.forEach(entry => {
+        const matches = entry.dataset.search.includes(query) || entry.textContent.toLocaleLowerCase().includes(query);
+        entry.hidden = !matches;
+        if (matches) visible++;
+      });
+      count.textContent = `${visible} ${visible === 1 ? 'term' : 'terms'}`;
+      empty.hidden = visible !== 0;
+    }
+
+    input.addEventListener('input', filterEntries);
+    filterEntries();
+  })();
+</script>
