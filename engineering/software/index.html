@@ -217,7 +217,7 @@ permalink: /engineering/software/
   <section class="specs-section">
     <div class="specs-header">
       <h2 class="specs-title">Systems</h2>
-      <span class="specs-tag">4 Specifications</span>
+      <span class="specs-tag">8 Specifications</span>
     </div>
 
     <div class="specs-list">
@@ -294,6 +294,83 @@ permalink: /engineering/software/
             <span class="pill">Single-Device Boundary</span>
             <span class="pill">Decoupled Verification</span>
             <span class="pill">Active Session Revocation</span>
+          </div>
+        </div>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 05: Journal Spine & Atomic Write Pipeline -->
+      <a href="/engineering/software/journal-spine/" class="spec-card">
+        <span class="spec-num">05</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">Journal Spine &amp; Atomic Write Pipeline</h3>
+          <p class="spec-desc">
+            Unifies heterogeneous business events into one double-entry read spine with bulk hydrators while enforcing a strict four-actor write boundary.
+          </p>
+          <div class="spec-pills">
+            <span class="pill">Journal Spine</span>
+            <span class="pill">Hydration Registry</span>
+            <span class="pill">Four-Actor Boundary</span>
+            <span class="pill">Atomic Write Bundles</span>
+          </div>
+        </div>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 06: Raw Facts in the Database, Rules in Code -->
+      <a href="/engineering/software/raw-facts-and-rules/" class="spec-card">
+        <span class="spec-num">06</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">Raw Facts in the Database, Rules in Code</h3>
+          <p class="spec-desc">
+            Keeps PostgreSQL limited to raw business facts while country laws, tax rates, currency divisors, and deadlines live in testable Go code.
+          </p>
+          <div class="spec-pills">
+            <span class="pill">Jurisdiction Decoupling</span>
+            <span class="pill">Pure Logic Tests</span>
+            <span class="pill">Zero DB Enums</span>
+          </div>
+        </div>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 07: Why We Killed Offline Mode for Real-Time Sync -->
+      <a href="/engineering/software/direct-commit-and-live-sync/" class="spec-card">
+        <span class="spec-num">07</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">Why We Killed Offline Mode for Real-Time Sync</h3>
+          <p class="spec-desc">
+            Why IndexedDB queues created blind spots for owners managing staff—and how direct online commits with live screen sync replaced them.
+          </p>
+          <div class="spec-pills">
+            <span class="pill">Direct Online Commit</span>
+            <span class="pill">Real-Time Event Bus</span>
+            <span class="pill">Multi-User Sync</span>
+          </div>
+        </div>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 08: Designing for 100-150ms Under Complex Operations -->
+      <a href="/engineering/software/sub-150ms-backend-architecture/" class="spec-card">
+        <span class="spec-num">08</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">Designing for 100–150ms Under Complex Operations</h3>
+          <p class="spec-desc">
+            Cutting ORMs for sqlc, choosing Go and Connect-RPC, and splitting database pools so PostgreSQL keeps hot user query plans warm.
+          </p>
+          <div class="spec-pills">
+            <span class="pill">100–150ms Target</span>
+            <span class="pill">sqlc &amp; Plan Caching</span>
+            <span class="pill">4-Pool Isolation</span>
           </div>
         </div>
         <div class="spec-action">

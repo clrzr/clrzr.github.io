@@ -293,6 +293,65 @@
     const textNodes = [];
     while (walker.nextNode()) textNodes.push(walker.currentNode);
 
+    function closePopover(wrapper) {
+      if (!wrapper) return;
+      wrapper.classList.remove('is-open');
+      const btn = wrapper.querySelector('.glossary-term');
+      const pop = wrapper.querySelector('.glossary-popover');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (pop) {
+        pop.hidden = true;
+        pop.style.left = '';
+        pop.style.top = '';
+        pop.style.visibility = '';
+      }
+    }
+
+    function getTopSafeBound() {
+      const margin = 12;
+      const nav = document.querySelector('nav');
+      if (!nav) return margin;
+      const navRect = nav.getBoundingClientRect();
+      if (navRect.bottom > 0 && navRect.top <= 1) {
+        return Math.max(margin, navRect.bottom + 8);
+      }
+      return margin;
+    }
+
+    function positionPopover(wrapper) {
+      const btn = wrapper.querySelector('.glossary-term');
+      const pop = wrapper.querySelector('.glossary-popover');
+      if (!btn || !pop || pop.hidden) return false;
+
+      const margin = 12;
+      const gap = 10;
+      const topMin = getTopSafeBound();
+      const bottomMax = window.innerHeight - margin;
+      const triggerRect = btn.getBoundingClientRect();
+
+      if (triggerRect.bottom < topMin || triggerRect.top > window.innerHeight) {
+        return false;
+      }
+
+      const popRect = pop.getBoundingClientRect();
+      const idealLeft = triggerRect.left + (triggerRect.width - popRect.width) / 2;
+      const maxLeft = Math.max(margin, window.innerWidth - popRect.width - margin);
+      const left = Math.max(margin, Math.min(idealLeft, maxLeft));
+
+      const spaceAbove = triggerRect.top - topMin - gap;
+      const spaceBelow = bottomMax - triggerRect.bottom - gap;
+      let top = (spaceAbove < popRect.height && spaceBelow > spaceAbove)
+        ? triggerRect.bottom + gap
+        : triggerRect.top - gap - popRect.height;
+
+      const maxTop = Math.max(margin, bottomMax - popRect.height);
+      top = Math.max(margin, Math.min(top, maxTop));
+
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+      return true;
+    }
+
     let popoverIndex = 0;
     textNodes.forEach(node => {
       const text = node.nodeValue;
@@ -338,34 +397,23 @@
         wrapper.append(button, popover);
         fragment.append(wrapper);
 
+        function showPopover() {
+          popover.style.visibility = 'hidden';
+          popover.hidden = false;
+          button.setAttribute('aria-expanded', 'true');
+          positionPopover(wrapper);
+          popover.style.visibility = '';
+        }
+
         button.addEventListener('click', () => {
           const willOpen = !wrapper.classList.contains('is-open');
           delete wrapper.dataset.dismissed;
-          document.querySelectorAll('.glossary-word.is-open').forEach(openWord => {
-            openWord.classList.remove('is-open');
-            openWord.querySelector('.glossary-term').setAttribute('aria-expanded', 'false');
-            openWord.querySelector('.glossary-popover').hidden = true;
-          });
+          document.querySelectorAll('.glossary-word.is-open').forEach(closePopover);
           if (willOpen) {
             wrapper.classList.add('is-open');
             showPopover();
           }
         });
-
-        function showPopover() {
-          popover.hidden = false;
-          button.setAttribute('aria-expanded', 'true');
-          requestAnimationFrame(() => {
-            const rect = popover.getBoundingClientRect();
-            if (rect.left < 12) {
-              popover.style.left = '0';
-              popover.style.transform = 'translateX(0)';
-            } else if (rect.right > window.innerWidth - 12) {
-              popover.style.left = '100%';
-              popover.style.transform = 'translateX(-100%)';
-            }
-          });
-        }
 
         wrapper.addEventListener('pointerenter', () => {
           delete wrapper.dataset.dismissed;
@@ -373,10 +421,7 @@
         });
         wrapper.addEventListener('pointerleave', () => {
           if (!wrapper.classList.contains('is-open') && !wrapper.contains(document.activeElement)) {
-            popover.hidden = true;
-            button.setAttribute('aria-expanded', 'false');
-            popover.style.left = '';
-            popover.style.transform = '';
+            closePopover(wrapper);
           }
         });
         wrapper.addEventListener('focusin', () => {
@@ -384,10 +429,7 @@
         });
         wrapper.addEventListener('focusout', event => {
           if (!wrapper.contains(event.relatedTarget) && !wrapper.classList.contains('is-open') && !wrapper.matches(':hover')) {
-            popover.hidden = true;
-            button.setAttribute('aria-expanded', 'false');
-            popover.style.left = '';
-            popover.style.transform = '';
+            closePopover(wrapper);
             delete wrapper.dataset.dismissed;
           }
         });
@@ -401,13 +443,21 @@
       }
     });
 
+    function syncVisiblePopovers() {
+      document.querySelectorAll('.glossary-popover:not([hidden])').forEach(pop => {
+        const wrapper = pop.closest('.glossary-word');
+        if (wrapper && !positionPopover(wrapper)) {
+          closePopover(wrapper);
+        }
+      });
+    }
+
+    window.addEventListener('scroll', syncVisiblePopovers, { passive: true, capture: true });
+    window.addEventListener('resize', syncVisiblePopovers, { passive: true });
+
     document.addEventListener('click', event => {
       if (event.target.closest('.glossary-word')) return;
-      document.querySelectorAll('.glossary-word.is-open').forEach(wrapper => {
-        wrapper.classList.remove('is-open');
-        wrapper.querySelector('.glossary-term').setAttribute('aria-expanded', 'false');
-        wrapper.querySelector('.glossary-popover').hidden = true;
-      });
+      document.querySelectorAll('.glossary-word.is-open').forEach(closePopover);
     });
 
     document.addEventListener('keydown', event => {
@@ -418,11 +468,7 @@
         openWord = visiblePopover && visiblePopover.closest('.glossary-word');
       }
       if (!openWord) return;
-      openWord.classList.remove('is-open');
-      openWord.querySelector('.glossary-term').setAttribute('aria-expanded', 'false');
-      openWord.querySelector('.glossary-popover').hidden = true;
-      openWord.querySelector('.glossary-popover').style.left = '';
-      openWord.querySelector('.glossary-popover').style.transform = '';
+      closePopover(openWord);
       openWord.dataset.dismissed = 'true';
       if (openWord.contains(document.activeElement)) openWord.querySelector('.glossary-term').focus();
     });

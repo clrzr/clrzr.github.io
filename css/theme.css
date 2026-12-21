@@ -296,14 +296,14 @@ footer {
   outline-offset: 2px;
 }
 .glossary-popover {
-  position: absolute;
+  position: fixed;
   z-index: 110;
-  left: 50%;
-  bottom: calc(100% + 10px);
+  top: 0;
+  left: 0;
   display: block;
   width: max-content;
   min-width: 220px;
-  max-width: min(320px, calc(100vw - 32px));
+  max-width: min(320px, calc(100vw - 24px));
   padding: 14px 16px;
   border: 2px solid var(--border);
   background: var(--bg-raised);
@@ -312,7 +312,6 @@ footer {
   font-size: 13px;
   line-height: 1.5;
   white-space: normal;
-  transform: translateX(-50%);
 }
 .glossary-popover[hidden] {
   display: none;
