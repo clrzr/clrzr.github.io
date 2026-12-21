@@ -85,27 +85,30 @@ When an operation must be committed before or during external rail execution, th
 The Orchestrator requires no knowledge of `HOLD` accounts, double-entry rules, or ledger internals; it only executes rails and reports outcomes.
 
 ```mermaid
-flowchart TD
-    subgraph Step1["1. Commit Phase: Financial Correctness"]
-        direction LR
-        Orchestrator1["Orchestrator\n(Execution Layer)"] -->|"1. Submit Operation"| LedgerLock["Ledger Engine\n(Validate Overdraft & Balance)"]
-        LedgerLock -->|"Internal Atomic Debit"| HoldAcct["HOLD Clearing Account\n(Funds Staged Internally)"]
-    end
+sequenceDiagram
+    autonumber
+    participant O as Orchestrator<br/>(Execution)
+    participant R as Payment Rail<br/>(Stripe, Paystack, Bank)
+    participant L as Ledger Engine<br/>(Financial Correctness)
+    participant E as Platform Outbox
 
-    subgraph Step2["2. Execution Phase: Payment Rails (Orchestrator-Owned)"]
-        direction LR
-        Orchestrator2["Orchestrator\n(Rail Adapter & Webhooks)"] <-->|"2. Dispatch Transfer & Receive Webhook"| Processor["Payment Processor\n(Stripe, Paystack, Switch)"]
-        Processor <-->|"Physical Wire / Card Move"| BankNetwork["Banking Network\n(Clearing House)"]
-    end
+    Note over O,L: 1. Commit Phase
+    O->>L: Submit operation
+    L->>L: Validate overdraft & stage internally in HOLD
+    L-->>O: Committed
 
-    subgraph Step3["3. Resolution Phase: Financial Meaning & Outbox"]
-        direction LR
-        Outcome["Execution Outcome\n(Success / Failure)"] -->|"3. Translate to Financial State"| Settlement["Ledger Settlement or Reversal\n(HOLD → Dest or HOLD → Source)"]
-        Settlement -->|"Publish Event"| Outbox["Platform Outbox\n(Authoritative Financial State)"]
-    end
+    Note over O,R: 2. Execution Phase (Ledger-Blind)
+    O->>R: Dispatch external transfer
+    R-->>O: Webhook callback (Success / Failure)
 
-    Step1 --> Step2
-    Orchestrator2 -->|"Report Outcome"| Outcome
+    Note over O,E: 3. Resolution Phase (Orchestrator-Blind)
+    O->>L: Report execution outcome
+    alt Outcome == Success
+        L->>L: Settle internally (HOLD → Destination)
+    else Outcome == Failure
+        L->>L: Reverse internally (HOLD → Source)
+    end
+    L->>E: Emit authoritative financial state event
 ```
 
 ##### 2. Atomic Mode (Payment-First / Single-Phase Recording)
