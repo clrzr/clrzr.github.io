@@ -36,79 +36,83 @@ The ledger does not need to understand the business meaning of an operation. Shi
 
 ### 1.2 Boundaries
 
-The ledger sits between business services, physical payment rails, and formal accounting:
+The ledger sits between upstream execution (Business Services and the Orchestrator) and statutory accounting, completely independent of external payment rails:
+
+> **Design Principle**
+>
+> *The Orchestrator knows how to execute financial operations. The Ledger understands what those operations mean financially.*
+>
+> *The Orchestrator is responsible for execution. The Ledger is responsible for financial correctness.*
+>
+> This separation allows the ledger to remain independent of payment providers, execution mechanisms, and external financial infrastructure while maintaining a consistent and authoritative representation of the platform's financial state. Neither layer knows the other's internals: the Orchestrator has no awareness of holds, double-entry legs, or clearing accounts, and the Ledger has no awareness of payment processors, rail adapters, or webhooks.
 
 ```mermaid
 flowchart TD
     BS["Upstream Business Services\n(Carts, Orders, Pricing, Invoicing)"]
-    L["The Authoritative Ledger Engine\n(Accounts, Holds, Intents, Transactions)"]
+    O["Orchestrator\n(Execution, Rail Adapters, Webhooks)"]
+    L["The Authoritative Ledger Engine\n(Financial Correctness: Accounts, Holds, Intents, Transactions)"]
+    PR["External Payment Rails\n(Paystack, Stripe, SEPA, SWIFT)"]
+    AE["Statutory Accounting Engine\n(General Ledger, Statutory Reports)"]
 
-    BS -->|"1. Submit Intent (Declared Instructions)"| L
-
-    subgraph Downstream["Downstream Boundaries"]
-        direction LR
-        PR["External Payment Rails\n(Paystack, Stripe, SEPA, SWIFT)"]
-        AE["Statutory Accounting Engine\n(General Ledger, Statutory Reports)"]
-    end
-
-    L -->|"2. Authorize / Execute Rail Moves"| PR
-    L -->|"3. Immutable Transaction Events"| AE
+    BS -->|"1. Initiate Operation"| O
+    O -->|"2. Execute Rail Moves"| PR
+    O -->|"3. Report Operations & Outcomes"| L
+    L -->|"4. Immutable Transaction Events"| AE
 ```
 
-- **Business Services**: Define intent, manage customer carts, set pricing, and initiate operations.
-- **The Ledger**: Authoritative record of economic ownership, holds, instructions, and financial obligations.
-- **Payment Rails** (e.g. Paystack, Stripe, bank rails): Move physical money through external banking networks.
+- **Business Services**: Define commercial terms, manage customer carts, set pricing, and initiate operations.
+- **The Orchestrator**: Owns execution—talking to payment providers, dispatching rail transfers, handling retries and webhooks, and reporting execution outcomes. It does not know what the ledger is doing internally.
+- **The Ledger**: Authoritative record of economic ownership, holds, instructions, and financial obligations. It translates reported operations and outcomes into double-entry financial correctness without knowing how rails are executed.
+- **Payment Rails** (e.g. Paystack, Stripe, bank rails): Move physical money through external banking networks under the Orchestrator's control.
 - **Accounting Engines**: Consume immutable ledger events to generate statutory books and financial reports.
 
-#### The Ledger Should Drive, but It Can Also Ride Shotgun
+#### Execution vs. Financial Correctness: Two Operating Modes
 
-The platform interacts with the ledger and does not call payment processors directly for payment work.
+Because the Orchestrator owns execution and the Ledger owns financial correctness, the ledger operates in one of two modes depending on when external money movement occurs:
 
-The ledger operates in one of two modes:
+##### 1. Staged Mode (Two-Phase Execution & Accounting)
 
-##### 1. Primary Mode (Ledger-First / Autonomous Execution)
+When an operation must be committed before or during external rail execution, the ledger stages the financial obligation in two phases:
 
-The platform submits the Intent to the ledger. The platform does not communicate directly with payment gateways or processors to initiate payments. The ledger orchestrates execution:
-
-1. **Declare and Lock:** The platform calls the intent creation route. The ledger verifies balances against overdraft limits and locks the required funds into `HOLD`.
-2. **Rail Dispatch:** The ledger triggers the configured payment processor (such as Stripe, Paystack, or a banking network) to execute the real-world transfer.
-3. **External Move:** The payment processor executes the transfer through the physical banking network.
-4. **Inbound Webhook Callback:** Upon rail completion, the payment processor fires a standard webhook callback directly to the ledger.
-5. **Settlement Signal:** The incoming webhook serves as the settlement signal:
+1. **Declare and Commit:** The platform or Orchestrator submits an Intent for the operation. The ledger verifies balances against overdraft limits and internally locks the required funds into `HOLD`.
+2. **External Execution (Orchestrator):** Independently of the ledger, the Orchestrator dispatches the transfer through the configured payment processor (such as Stripe, Paystack, or a banking network) and handles retries and inbound processor webhooks.
+3. **Outcome Signal:** Upon rail completion, the Orchestrator reports the execution outcome (success or failure) back across the boundary.
+4. **Settlement or Reversal:** The ledger interprets that outcome financially:
    - **On Success:** The ledger executes settlement transactions, disbursing funds from `HOLD` to destination accounts (`HOLD → Destination`).
    - **On Failure:** The ledger executes a reversal, releasing locked funds from `HOLD` back to the source account (`HOLD → Source`).
-6. **Platform Notification:** The ledger records the state change and emits an outbox event to inform the platform of the outcome.
+5. **Platform Notification:** The ledger records the state change and emits an outbox event to inform downstream consumers of the authoritative financial outcome.
 
-The payment processor requires no knowledge of double-entry rules or ledger internals. It only reports rail success or failure, which acts as the ledger's trigger to settle or reverse.
+The Orchestrator requires no knowledge of `HOLD` accounts, double-entry rules, or ledger internals; it only executes rails and reports outcomes.
 
 ```mermaid
 flowchart TD
-    subgraph Step1["1. Lock Phase: Platform & Ledger"]
+    subgraph Step1["1. Commit Phase: Financial Correctness"]
         direction LR
-        Platform["Platform Service\n(Checkout / SaaS)"] -->|"1. Submit Intent"| LedgerLock["Ledger Engine\n(Validate Overdraft & Balance)"]
-        LedgerLock -->|"Atomic Debit"| HoldAcct["HOLD Clearing Account\n(Funds Locked)"]
+        Orchestrator1["Orchestrator\n(Execution Layer)"] -->|"1. Submit Operation"| LedgerLock["Ledger Engine\n(Validate Overdraft & Balance)"]
+        LedgerLock -->|"Internal Atomic Debit"| HoldAcct["HOLD Clearing Account\n(Funds Staged Internally)"]
     end
 
-    subgraph Step2["2. Execution Phase: Payment Rails"]
+    subgraph Step2["2. Execution Phase: Payment Rails (Orchestrator-Owned)"]
         direction LR
-        Processor["Payment Processor\n(Stripe, Paystack, Switch)"] <-->|"Physical Wire / Card Move"| BankNetwork["Banking Network\n(Clearing House)"]
+        Orchestrator2["Orchestrator\n(Rail Adapter & Webhooks)"] <-->|"2. Dispatch Transfer & Receive Webhook"| Processor["Payment Processor\n(Stripe, Paystack, Switch)"]
+        Processor <-->|"Physical Wire / Card Move"| BankNetwork["Banking Network\n(Clearing House)"]
     end
 
-    subgraph Step3["3. Settlement Phase: Final Books & Outbox"]
+    subgraph Step3["3. Resolution Phase: Financial Meaning & Outbox"]
         direction LR
-        Webhook["Webhook Trigger\n(Rail Callback)"] -->|"Execute State Change"| Settlement["Ledger Settlement\n(HOLD → Destination)"]
-        Settlement -->|"Publish Event"| Outbox["Platform Outbox\n(Intent Settled)"]
+        Outcome["Execution Outcome\n(Success / Failure)"] -->|"3. Translate to Financial State"| Settlement["Ledger Settlement or Reversal\n(HOLD → Dest or HOLD → Source)"]
+        Settlement -->|"Publish Event"| Outbox["Platform Outbox\n(Authoritative Financial State)"]
     end
 
-    HoldAcct -->|"2. Dispatch External Transfer"| Processor
-    BankNetwork -->|"3. Rail Callback / Webhook"| Webhook
+    Step1 --> Step2
+    Orchestrator2 -->|"Report Outcome"| Outcome
 ```
 
-##### 2. Downstream Mode (Payment-First / Atomic Execution)
+##### 2. Atomic Mode (Payment-First / Single-Phase Recording)
 
-The ledger can also operate downstream when real-world payments complete outside first (such as an external point-of-sale terminal, a third-party checkout widget, or an incoming rail event).
+The ledger also supports single-phase recording when real-world payments complete outside first (such as an external point-of-sale terminal, a third-party checkout widget, or an incoming rail event).
 
-In this mode, the platform submits the Intent with `"settle": true` or an inline settlement array. The ledger validates accounts and executes both the hold and settlement atomically within a single database transaction.
+In this mode, the caller submits the Intent with `"settle": true` or an inline settlement array. The ledger validates accounts and executes both the internal hold and settlement atomically within a single database transaction.
 
 ### 1.3 Foundational Axioms & The Central Principle
 
@@ -703,21 +707,20 @@ When a settlement entry executes, the ledger posts the settlement transaction di
 Transaction #2: HOLD → provider_2    100,000 kobo
 ```
 
-### 5.4 Integration Workflows: Autonomous (Ledger-First) vs. Downstream (Atomic)
+### 5.4 Integration Workflows: Staged (Two-Phase) vs. Atomic (Single-Phase)
 
-A core strength of the ledger architecture is its universal symmetry: every money movement is an Intent, and every Intent can execute in either of two operational patterns depending on whether the ledger executes autonomously in front or downstream:
+A core strength of the ledger architecture is its universal symmetry: every money movement is an Intent, and every Intent can execute in either of two operational patterns depending on whether external execution happens asynchronously or has already completed—without the Orchestrator needing to know how the ledger models `HOLD` or double-entry transactions:
 
-#### Pattern A: Autonomous Execution / Ledger-First (The Standard Pattern)
-Use this workflow when the ledger sits ahead of external payment rails or physical delivery:
-1. **Hold Placed:** The platform submits the Intent without a settlement array. The ledger validates balances and locks the committed money into `HOLD`.
-2. **External Execution:** The ledger triggers external payment rails (e.g. card network, bank transfer, crypto rail) or awaits physical dispatch.
-3. **Webhook Signal & Staged Settlement:** When the payment service confirms success via webhook, the settlement route disburses funds from `HOLD` to destination accounts. If the operation fails externally, the ledger cancels the hold via reversal without touching destination accounts.
+#### Pattern A: Staged Execution (Two-Phase Workflow)
+Use this workflow when funds must be committed before external payment rails or physical delivery complete:
+1. **Commit Placed:** The Intent is submitted without a settlement array. The ledger validates balances and locks the committed money internally into `HOLD`.
+2. **External Execution (Orchestrator):** The Orchestrator executes the transfer on external payment rails (e.g. card network, bank transfer, crypto rail) or awaits physical dispatch, and receives the provider webhook.
+3. **Outcome Signal & Staged Settlement:** When the Orchestrator reports rail success, the ledger settles funds from `HOLD` to destination accounts. If the operation fails externally, the ledger cancels the hold via reversal without touching destination accounts.
 
-#### Pattern B: Downstream Execution / Payment-First (Atomic Settlement Workflow)
+#### Pattern B: Atomic Execution (Single-Phase / Payment-First Workflow)
 Use this workflow when physical money movement has already completed outside the ledger (e.g. an external card processor webhook, a POS terminal swipe, or an atomic internal wallet transfer):
-1. **Submit with Inline Settlement:** The platform submits the Intent and includes the `settlement` array directly in the request body.
-2. **Atomic Execution:** By including the settlement array at creation, the caller informs the ledger: "This transaction has already happened. Record the full transaction and execute both the hold and the settlement immediately."
-3. The Hold transaction and all matching Settlement transactions execute atomically within a single database transaction.
+1. **Submit with Inline Settlement:** The caller submits the Intent and includes the `settlement` array directly in the request body.
+2. **Atomic Execution:** By including the settlement array at creation, the caller informs the ledger that execution has already completed, so the ledger executes both the internal hold and all matching settlement transactions atomically within a single database transaction.
 
 ```json
 {
@@ -738,7 +741,7 @@ Use this workflow when physical money movement has already completed outside the
 ```
 
 #### Settling Later (Staged Invocations)
-When using the Ledger-First pattern, the client calls the intent settlement route as external confirmations arrive:
+When using the Staged Execution pattern, settlement executes as external execution confirmations arrive:
 
 ```json
 {
@@ -848,11 +851,11 @@ Both endpoints accept an **optional** JSON request body:
 
 - **Default Behavior (`"settle": false` or omitted `{}`):**
   If the body is empty or `"settle"` is omitted, the ledger defaults to `false`.
-- **When `"settle": false` (Staged / Ledger-First Refund):**
+- **When `"settle": false` (Staged Refund):**
   - The ledger creates the counter-Intent and executes the Hold stage: it pulls the settled funds from `provider_2` into `HOLD`.
   - The funds remain locked in `HOLD`.
-  - The platform instructs the external payment rail to issue the customer refund.
-  - When the payment rail confirms completion via webhook, the platform calls the settlement route against the counter-Intent, disbursing `HOLD → user_xyz`.
+  - The Orchestrator executes the external refund on the payment rail and handles the rail webhook.
+  - Once the Orchestrator reports rail completion, the settlement route executes against the counter-Intent, disbursing `HOLD → user_xyz`.
 - **When `"settle": true` (Atomic / Payment-First Refund):**
   - The caller signals that the refund has already completed externally, or that this is an immediate balance adjustment.
   - The ledger executes both the Hold stage (`provider_2 → HOLD`) and the Settle stage (`HOLD → user_xyz`) atomically within a single database transaction.

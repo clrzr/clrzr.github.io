@@ -55,7 +55,7 @@ flowchart TD
         
         F --> H{"Atomic Authorization Check"}
         G -.->|"Pre-warmed Cache"| H
-        H -->|"Pass"| I["Lock Funds via Ledger HOLD"]
+        H -->|"Pass"| I["Reserve Funds (Financial Boundary)"]
         I --> J["Dispatch Physical Rail Adapter"]
     end
 
@@ -79,7 +79,7 @@ flowchart TD
    - Verifies the state of `intent_id` is strictly `INITIALIZED`.
    - Executes authorization and reservation in a single atomic database boundary.
    - Transitions the intent to `EXECUTING` (preventing any duplicate submission).
-   - Locks funds by placing a hold reservation against the source account in the ledger.
+   - Requests an atomic funds reservation across the financial boundary (without coupling the Orchestrator to how the ledger books or holds funds internally).
    - Dispatches the physical payment rail adapter.
 
 To understand how the Ledger works see [A Ledger's Core Model](/engineering/fintech/ledger/).
@@ -108,7 +108,7 @@ sequenceDiagram
     
     par Async Pre-Validation
         Intent->>Risk: Query cached risk score (O(1))
-        Intent->>Ledger: Fetch available balance & reservation capacity
+        Intent->>Ledger: Check available balance & eligibility
         Intent->>Limits: Check daily/monthly rolling velocity limits
     end
 
@@ -119,7 +119,7 @@ sequenceDiagram
     
     Note over Intent: Validation results already in memory / hot cache
     Intent->>Intent: Verify PIN + Check pre-computed eligibility
-    Intent->>Ledger: Atomic HOLD reservation
+    Intent->>Ledger: Reserve funds for operation
     Intent-->>Client: 202 Accepted (Processing)
 ```
 
@@ -142,7 +142,7 @@ The system prevents duplicate execution with **one payment ID used throughout th
 
 1. **One Transaction, One Key:** The `intent_id` serves as the immutable idempotency key across all downstream boundaries:
    - Application layer execution locking.
-   - The Ledger `HOLD` reservation record (`hold_id = intent_id`).
+   - The financial reservation record (keyed by `intent_id`, opaque to the Orchestrator).
    - The outbound payment processor payload (`Idempotency-Key: intent_id`).
 
    To understand how the Ledger works see [A Ledger's Core Model](/engineering/fintech/ledger/).
@@ -170,7 +170,7 @@ Regardless of the underlying payment rail (ACH, RTGS, Card, Intra-bank, or Inter
 | **Inter-Bank Transfer** | NIP / Clearing Name Inquiry | Direct Banking API / Rail Client | External webhook or clearing settlement file |
 | **Merchant QR** | Dynamic/Static EMVCo Payload Parser | Merchant Acquiring Switch | Immediate ledger balance transfer |
 | **Utility / Bill Pay** | Biller Customer Lookup API | Aggregator Settlement Adapter | Biller synchronous confirmation token |
-| **P2P Internal** | Ledger Account Alias Directory | Internal Ledger `/intents/settle` | Instantaneous double-entry ledger balance swap |
+| **P2P Internal** | Account Alias Directory | Internal Transfer Adapter | Synchronous execution completion event |
 
 A new payment rail requires only the implementation of a new `RailAdapter` interface. Upstream client applications, validation pipelines, risk engines, and ledger accounting models require zero code modifications.
 
