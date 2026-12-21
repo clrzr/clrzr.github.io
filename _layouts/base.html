@@ -284,7 +284,7 @@
       acceptNode(node) {
         if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
         const parent = node.parentElement;
-        if (!parent || parent.closest('a, button, code, pre, script, style, nav, footer, svg, .glossary-word, .glossary-page, .pills, .eyebrow, .diagram-modal')) {
+        if (!parent || parent.closest('a, button, code, pre, script, style, nav, footer, svg, .mermaid, .mermaid-block, .glossary-word, .glossary-page, .pills, .eyebrow, .diagram-modal')) {
           return NodeFilter.FILTER_REJECT;
         }
         return NodeFilter.FILTER_ACCEPT;
