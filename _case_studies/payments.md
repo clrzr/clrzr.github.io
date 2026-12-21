@@ -2,8 +2,8 @@
 layout: system
 title: "Payment Intent Architecture"
 headline: "Payment Intent Architecture"
-subtitle: "A unified payment flow, parallel checks, and duplicate protection across different payment networks."
-eyebrow: "Fintech · Specification"
+subtitle: "How to confirm a payment in under 150ms without ever sending money to the wrong person or charging a user twice."
+eyebrow: "Software Engineering · Specification"
 permalink: /engineering/fintech/payments/
 pills:
   - label: "Specification"
@@ -19,22 +19,23 @@ nav_next:
   label: "Continuous Signal Risk Engine"
 ---
 
-## 1. The Problem
+## 1. The Stakes: Fast Confirmation, Zero Duplicate Charges
 
-Traditional payment systems often mix two different steps: **choosing what payment to make** and **actually sending the money**.
+When a user taps **Pay**, two bad things can happen if choosing the recipient and sending the money are bundled into one step:
+1. **They wait at the worst possible moment:** Running recipient lookups, balance checks, spending limits, and fraud checks *after* the user taps confirm adds hundreds of milliseconds of spinner time—right when network drops are most stressful.
+2. **A retry charges them twice:** If the connection drops after the server starts the transfer, retrying without a payment ID created *before* the amount was committed risks sending the money a second time.
 
-When an application couples intent declaration with immediate execution, several architectural failures emerge:
-1. **Separate payment flows:** Transfers, QR payments, bills, and contactless transactions often use separate rules and records, even though they need the same core checks.
-2. **Slow confirmation:** Balance checks, fraud checks, recipient checks, and spending limits run while the user waits to confirm, adding avoidable delay.
-3. **Risk of duplicate payment:** Without a single payment ID created before the amount is final, a network timeout can make a retry uncertain.
-
-The Payment Intent Architecture resolves these failures by decoupling the declaration of where money is going from the commitment of how much is transferred, using the `intent_id` as the immutable spine of the transaction lifecycle.
+Hitting **<150ms confirmation with zero duplicate charges** comes from **stacking four choices together**:
+1. **Bind the recipient first (`INITIALIZED`):** Verify who is getting paid and create one `intent_id` before the user even types an amount.
+2. **Use the human typing window (3–8 seconds):** While the user reads the verified recipient name and types the amount, pre-check risk, balances, and daily limits in the background.
+3. **Lock execution with a single atomic update (`EXECUTING`):** Use a conditional database update (`WHERE status = 'INITIALIZED'`) and pass that same `intent_id` across the financial boundary and payment rail so retries never double-charge.
+4. **Hide rail differences behind one adapter:** Bank transfers, QR codes, bill pay, and internal transfers all plug into the same lifecycle.
 
 ---
 
-## 2. The Core Rule: Destination Binding Precedes Amount Commitment
+## 2. Step 1: Verify the Recipient Before Committing an Amount
 
-In any money movement operation, user trust and operational integrity require that the recipient entity is resolved and cryptographically bound before financial parameters are committed.
+Before a user can commit an amount or enter a PIN, the recipient must be looked up, verified, and locked onto the payment intent.
 
 ```mermaid
 flowchart TD

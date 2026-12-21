@@ -1,50 +1,78 @@
 ---
 layout: system
-title: "Designing for 100–150ms Under Complex Operations"
-headline: "Designing for 100–150ms Under Complex Operations"
-subtitle: "Why ORMs were cut, why sqlc and Go were non-negotiable, and how splitting database pools keeps PostgreSQL query plans warm."
+title: "Designing for ~100ms in a Complex System"
+headline: "Designing for ~100ms in a Complex System"
+subtitle: "Opinions on hitting ~100ms response times when one request has to validate rules, update stock, and post balanced accounting entries—and how every layer stacks together."
 eyebrow: "Software Engineering · Specification"
 permalink: /engineering/software/sub-150ms-backend-architecture/
 pills:
   - label: "Specification"
     live: true
-  - label: "100–150ms Target"
-  - label: "sqlc & Plan Caching"
-  - label: "4-Pool Isolation"
+  - label: "~100ms Target"
+  - label: "Stacking Latency Wins"
+  - label: "sqlc & Plan Warming"
+  - label: "Pool Isolation"
 nav_prev:
-  href: "/engineering/software/"
-  label: "Software Engineering"
+  href: "/engineering/software/direct-commit-and-live-sync/"
+  label: "Why We Killed Offline Mode for Real-Time Sync"
+nav_next:
+  href: "/engineering/software/traceable-approval-workflows/"
+  label: "Traceable Multi-Step Document Workflows"
 ---
 
-## 1. The Stakes
+## 1. The Stakes: Why Complex Systems Feel Slow
 
-This isn't a passive CRUD app. A single user action—recording a sale, updating inventory, running accounting rules, coordinating delivery—triggers heavy validation and multi-table writes.
+It is easy to hit 100ms when an app is just saving a form row. It is much harder when a single user action—recording a sale—has to check permissions, resolve country tax rules, update inventory, post balanced double-entry accounting lines, and notify other staff screens.
 
-People do not give a computer the same patience they give another human. If the system stalls while a customer is standing at the counter, the owner drops it and goes back to pen and paper. Engineering set a hard responsiveness target of **100–150ms** end-to-end, and put every slow abstraction on the chopping block to hit it.
+People do not give software the patience they give another human. If a system stalls while a customer is standing at the counter, the owner drops it and goes back to pen and paper.
 
----
-
-## 2. Cutting Slow Layers From the Stack
-
-- **No ORMs:** ORMs add runtime reflection, unpredictable SQL generation, and N+1 traps. We use **`sqlc`** to compile typed SQL queries ahead of time into plain Go code. Without `sqlc`, hitting this scope and speed would have been nearly impossible.
-- **Go + Connect-RPC / Protobuf:** The backend is a Go service (chosen for predictable low-latency execution—otherwise it would have been C or C#) speaking typed Protobuf contracts over Connect-RPC.
-- **No per-row RLS overhead:** Standard `current_setting(...)` calls inside PostgreSQL Row-Level Security policies force Postgres to re-evaluate the setting on every scanned row. Static audit enforces wrapping it in a scalar subquery so Postgres caches it once per statement via `InitPlan`.
+Hitting **~100ms** on complex operations doesn't come from one clever trick. It comes from **stacking small, deliberate choices from the edge of the app all the way down to how PostgreSQL caches query plans**.
 
 ---
 
-## 3. Splitting Database Pools for Query Plan Warming & Async Work
-
-Instead of sending all traffic through one shared database connection pool, the backend splits connections across **four dedicated pools**:
+## 2. How the Stack Compounds to ~100ms
 
 ```mermaid
-flowchart LR
-    HTTP["User API Requests\n(Hot Path)"] --> TP["Tenant Pool (tenant_role)\nRLS Enforced · Warm User Plans"]
-    Auth["Auth & Session Checks"] --> IP["Identity Pool (identity_role)\nTable Allowlist"]
-    Jobs["Async Workers & Automation\n(Capture, Rollups, Alerts)"] --> WP["Worker Pool (worker_role)\nIsolated from Hot Path"]
-    Stats["Platform Admin Reads"] --> SP["System Pool (system_role)\nRead-Only"]
+flowchart TD
+    L1["1. Client Edge\nNon-blocking commit + idempotency key"] --> L2["2. Transport & Runtime\nGo + Connect-RPC / Protobuf"]
+    L2 --> L3["3. Rules in Memory\nCountry tax & currency rules in Go code (0 DB reads)"]
+    L3 --> L4["4. Compiled SQL\nsqlc instead of ORMs (0 runtime query building)"]
+    L4 --> L5["5. Row-Level Isolation\nWorkspace check cached once per query, not per row"]
+    L5 --> L6["6. Separate DB Pools\nHot user plans stay warm; async jobs stay isolated"]
+    L6 --> L7["7. Single DB Transaction\nRecord + Cash + Stock + Journal in 1 round-trip"]
 ```
 
-Why this matters for performance as much as security:
-1. **Warm query plans on the hot path:** PostgreSQL warms up and caches execution plans per connection after repeated `sqlc` queries. Grouping frequently run user queries into the tenant pool keeps those plans warm and ready.
-2. **Async work never thrashes user traffic:** Heavy background jobs (automation runner, checkpoint rollups, stale-draft reapers, notifications) run asynchronously on the worker pool—so background spikes never evict hot plans or starve a user waiting for a 150ms confirmation.
-3. **Strict tenant boundaries:** Every pool connects under a least-privilege PostgreSQL role managed centrally at startup (`EnsureDatabaseRoles`), with the tenant role locked down by `NOBYPASSRLS` and verified by CI static audits.
+### 2.1 Start at the Edge: Don't Freeze the Screen
+Even a 100ms backend feels slow if the UI locks up on every click. The client assigns an idempotency key and dispatches the request asynchronously (`Direct Online Commit`) so the interface stays responsive, then updates other connected screens in real time over the event stream.
+
+### 2.2 Cut Heavy Runtimes and JSON Overhead
+- **Go backend:** Chosen for predictable, low-latency execution under concurrent load (without Go, this would have been C or C#).
+- **Connect-RPC + Protobuf:** Typed binary contracts keep serialization fast and eliminate runtime guesswork between frontend and backend.
+
+### 2.3 Keep Rules in Memory, Not in Extra Database Queries
+If calculating tax or currency formatting requires querying config tables on every line item, you burn round-trips before the write even starts. Keeping static country rules (tax rates, currency divisors, deadlines) in compiled Go code turns those checks into nanosecond in-memory lookups.
+
+### 2.4 Drop ORMs for Compiled SQL (`sqlc`)
+ORMs trade speed for convenience—adding runtime overhead, unpredictable SQL, and extra round-trip queries. Using **`sqlc`** compiles typed SQL queries ahead of time into plain Go code. Without `sqlc`, hitting this level of complexity within ~100ms wouldn't have been realistic.
+
+### 2.5 Check Tenant Isolation Once Per Query, Not Once Per Row
+PostgreSQL Row-Level Security isolates each workspace's data at the database level. Written naively, Postgres re-checks which workspace is active on **every single row** it scans. Structuring the policy so Postgres resolves the workspace ID **once at the start of the query** and reuses it across all rows removes that per-row tax.
+
+### 2.6 Split Database Pools So Query Plans Stay Warm
+Instead of throwing every query into one shared connection pool, traffic is split across **four dedicated pools**:
+
+| Pool | Workload | Why It Protects ~100ms |
+| :--- | :--- | :--- |
+| **Tenant Pool** | User API requests (hot path) | Postgres warms up and reuses execution plans for repeated `sqlc` queries on these connections. |
+| **Identity Pool** | Auth & session checks | Keeps login and token lookups fast without competing with heavy reports. |
+| **Worker Pool** | Async jobs (scheduled tasks, rollups, cleanup, alerts) | Heavy background work runs asynchronously here so spikes never evict hot user query plans. |
+| **System Pool** | Platform admin reads | Read-only isolation for internal monitoring. |
+
+### 2.7 One Transaction Instead of Multiple Round-Trips
+Finally, the business record, cash ledger, stock ledger, and double-entry journal lines are written together in **one atomic PostgreSQL transaction**—eliminating back-and-forth network round-trips while keeping the books exact.
+
+---
+
+## 3. The Takeaway
+
+Fast complex software isn't about optimizing one slow function at the end. It's about refusing to pay unnecessary round-trips, reflection, or lock contention at **every** layer—so all the real work finishes before the user even notices a pause.

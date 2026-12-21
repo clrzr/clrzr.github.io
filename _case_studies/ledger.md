@@ -2,8 +2,8 @@
 layout: system
 title: "A Ledger's Core Model"
 headline: "A Ledger's Core Model"
-subtitle: "Double-entry multi-currency accounting, universal hold clearing, and deterministic settlement state machines."
-eyebrow: "Fintech · Specification"
+subtitle: "How to never lose a cent or corrupt a balance when money moves across pooled bank accounts and messy external payment rails."
+eyebrow: "Software Engineering · Specification"
 permalink: /engineering/fintech/ledger/
 pills:
   - label: "Specification"
@@ -13,26 +13,30 @@ pills:
   - label: "Universal Clearing"
   - label: "Deterministic Recovery"
 nav_prev:
-  href: "/engineering/fintech/kyc/"
-  label: "Device Boundary & Identity Engine"
+  href: "/engineering/software/traceable-approval-workflows/"
+  label: "Traceable Multi-Step Document Workflows"
 nav_next:
   href: "/engineering/fintech/payments/"
   label: "Payment Intent Architecture"
 ---
 
-## 1. Boundaries and Foundations
+## 1. The Stakes: Never Losing a Cent in Pooled Accounts
 
-### 1.1 The Operational Problem: Pooled Accounts
+### 1.1 Why Arbitrary Balance Updates Fail
 
-The ledger is the authoritative record for tracking ownership and movement of money.
+Opening a separate real bank account for every user creates too much compliance overhead and operating cost. Platforms instead hold customer funds inside a small number of **pooled bank accounts** and track each customer's share in software.
 
-Running a separate real bank account for every customer creates too much compliance work and operating cost. Commercial platforms instead use a small number of real bank accounts and track each customer's share of the pooled funds.
+The stake is existential: if a webhook arrives twice, a bank transfer fails mid-flight, or a currency conversion rounds badly, **whose money is whose?** If you track balances by running `UPDATE accounts SET balance = balance + 100`, a single bug silently creates or destroys money with no way to prove what happened.
 
-The ledger's central problem is to determine **which portion of that pooled money belongs to which account**, without relying on arbitrary balance updates.
+Never losing a cent requires **stacking six strict guarantees together**:
+1. **Whole-number minor units only** — kobo and cents as integers, so floating-point math never drifts a balance.
+2. **Strict double-entry per transaction** — every move has a source and destination in the same currency summing to zero (`LHS + RHS = 0`).
+3. **Every move stages through `HOLD`** — committed funds lock before external rails run, so money cannot be spent twice while a transfer is in flight.
+4. **Paired single-currency FX legs** — cross-currency payouts use paired legs through liquidity accounts so `HOLD` always closes to zero.
+5. **Counter-intents instead of edits** — mistakes are undone by new reversing/refunding intents routed through `HOLD`, never by editing or deleting past rows.
+6. **Derived state, never a mutable status column** — an account's balance and an intent's status are computed from posted transactions, so status and money can never disagree.
 
-The ledger answers this question by recording and aggregating every single movement of money. An account balance is never an arbitrary number; it is the verifiable aggregate of all historical money movements.
-
-The ledger does not need to understand the business meaning of an operation. Shipping, payments, refunds, disputes, and other services use the same primitives.
+The ledger does not need to understand the business meaning of an operation. Shipping, payments, refunds, and payouts all run on these same rules.
 
 ### 1.2 Boundaries
 

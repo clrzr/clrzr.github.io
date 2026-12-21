@@ -2,7 +2,7 @@
 layout: system
 title: "Why We Killed Offline Mode for Real-Time Sync"
 headline: "Why We Killed Offline Mode for Real-Time Sync"
-subtitle: "Why browser queues create blind spots for business owners managing staff—and how direct online commits with real-time sync replaced them."
+subtitle: "Why offline-first breaks trust when business owners manage staff—and how to keep a multi-user app fast without lying about what actually saved."
 eyebrow: "Software Engineering · Specification"
 permalink: /engineering/software/direct-commit-and-live-sync/
 pills:
@@ -12,15 +12,23 @@ pills:
   - label: "Real-Time Event Bus"
   - label: "Multi-User Sync"
 nav_prev:
-  href: "/engineering/software/"
-  label: "Software Engineering"
+  href: "/engineering/software/raw-facts-and-rules/"
+  label: "Raw Facts in the Database, Rules in Code"
+nav_next:
+  href: "/engineering/software/sub-150ms-backend-architecture/"
+  label: "Designing for ~100ms in a Complex System"
 ---
 
-## 1. The Stakes
+## 1. The Stakes: Why Offline Queues Break Multi-User Trust
 
-The system started with an offline-first architecture: an IndexedDB storage layer with `SyncQueue` and `CommitQueue` draining mutations in the background when `navigator.onLine` returned.
+Most teams building for small businesses on spotty networks reach for offline-first by default: save actions into a local browser database (`IndexedDB`) and sync them later in the background.
 
-We ripped it out and replaced it with **Direct Online Commits** (`SyncProvider`) paired with a **real-time workspace event stream** over Redis Pub/Sub and Server-Sent Events (SSE).
+We built that first—and ripped it out. When multiple staff members handle cash and stock while an absent owner watches from another screen, local queues hide sales from the owner, remove the urgency to reconnect offline devices, and create silent conflicts on stock counts and closed accounting periods.
+
+Keeping the app fast **without** lying about financial state comes from **stacking three layers together**:
+1. **Cut the local offline queue** — require live server commits so sequence numbers, stock levels, and permissions are validated immediately and staff keep devices online.
+2. **Keep clicks non-blocking at the client edge** — assign an idempotency key and fire the server action asynchronously so the UI never freezes while waiting for confirmation.
+3. **Push every committed change over a live event stream** — broadcast confirmed writes through Redis Pub/Sub and Server-Sent Events (SSE) so the owner's tables and dashboards update the moment a sale happens.
 
 ---
 
@@ -65,5 +73,5 @@ sequenceDiagram
     Bus-->>Owner: Live table & dashboard refresh
 ```
 
-1. **Non-blocking, honest UI:** `SyncProvider` assigns an idempotency key and calls the Next.js BFF Server Action (`withResult`) asynchronously without freezing the UI—and returns explicit server success or failure immediately.
-2. **Multiplayer screen sync:** Every committed write broadcasts an event to `workspace_events:<workspaceId>` over Redis Pub/Sub. Connected clients listen via `useWorkspaceEventStream` and `WORKSPACE_STATE_SYNC_MAP`, updating tables, gauges, and dashboards on the owner's screen as activity happens.
+1. **Non-blocking, honest UI:** The client sync layer assigns an idempotency key and calls the server asynchronously without freezing the UI—returning an explicit server confirmation or clear error immediately.
+2. **Multiplayer screen sync:** Every committed write broadcasts an event over Redis Pub/Sub. Connected clients listen on the live event stream and refresh the matching tables, gauges, and dashboards on the owner's screen as activity happens.

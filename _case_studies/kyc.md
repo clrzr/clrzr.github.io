@@ -2,8 +2,8 @@
 layout: system
 title: "Device Boundary & Identity Engine"
 headline: "Device Boundary & Identity Engine"
-subtitle: "Decoupled asynchronous KYC state machines, cryptographic PII isolation, and strict single-device session invalidation."
-eyebrow: "Fintech · Specification"
+subtitle: "How to keep sign-ups moving when government ID providers go down, protect personal IDs from database leaks, and lock stolen phones out immediately."
+eyebrow: "Software Engineering · Specification"
 permalink: /engineering/fintech/kyc/
 pills:
   - label: "Specification"
@@ -15,17 +15,22 @@ nav_prev:
   href: "/engineering/fintech/fraud/"
   label: "Continuous Signal Risk Engine"
 nav_next:
-  href: "/engineering/fintech/ledger/"
-  label: "A Ledger's Core Model"
+  href: "/engineering/software/journal-spine/"
+  label: "Journal Spine & Atomic Write Pipeline"
 ---
 
-## 1. The Problem
+## 1. The Stakes: Provider Outages, Stolen Phones, and Leaked IDs
 
-Digital financial platforms often struggle with two identity problems:
-1. **Identity checks block sign-up:** When onboarding depends directly on a government database or biometric provider, any delay or outage stops the user and loses a chance to stay in touch.
-2. **Old devices stay signed in:** If a user can leave active sessions on several devices, a lost phone or stolen sign-in token may give someone continued account access.
+Identity in a financial app has three real-world failure modes that hurt both users and the business:
+1. **Government ID providers go down:** If sign-up waits synchronously on an external BVN/NIN or biometric API, every provider outage blocks new users at the door—and you lose their contact info before you can ever follow up.
+2. **Phones get lost or stolen:** If an account allows multiple active device sessions, a stolen phone or copied token keeps working quietly alongside the user's new phone.
+3. **Database breaches expose national IDs:** If payment, fraud, and accounting services all store plain-text ID numbers, one compromised database leaks everything.
 
-The Device Boundary & Identity Engine keeps verification work separate from account sign-up, allows only one active device, and protects personal information in a dedicated identity system.
+Solving all three together comes from **stacking four boundaries**:
+1. **Capture contact first, verify in the background:** Run fast `<10ms` local format/duplicate checks, save phone and email immediately, let the user explore in a restricted tier, and fail over automatically across backup KYC providers in the background.
+2. **One active device at a time:** Activating Phone B immediately revokes Phone A's session on the server (`401 Unauthorized` + local storage wipe).
+3. **24-hour cooling-off cap on new devices:** Even after a new phone passes strong auth, cap daily outflows (e.g. ₦20,000) and block PIN/password changes for 24 hours so a coerced migration can't drain the account.
+4. **Isolate IDs in one encrypted vault with blind indexes:** Keep raw IDs encrypted (`AES-256-GCM`) inside a single Identity Vault service, and check duplicates via `HMAC-SHA256` hashes so no other service ever touches plain-text PII.
 
 ---
 
@@ -160,4 +165,4 @@ AES-256-GCM(Data, Key_B)")]
 | **Strict Device Singularity** | Exactly one active device session token may exist per user account. | Atomic token invalidation in central session store upon new activation. |
 | **Non-Blocking Ingress** | External provider outages must never prevent capture of user contact channels. | Asynchronous job queuing with local structural pre-validation. |
 | **PII Blast Isolation** | No service outside the Identity Vault may hold unencrypted government identity numbers. | Network and database level access control with blind-index HMAC queries. |
-| **Progressive Migration Trust** | Any migration to a novel hardware identifier imposes temporary limits on transaction velocity. | Stateful 24-hour progressive trust window flag on session tokens. |
+| **Progressive Migration Trust** | Moving an account to a new device automatically caps transfer limits for the first 24 hours. | Stateful 24-hour restriction flag on newly issued device session tokens. |

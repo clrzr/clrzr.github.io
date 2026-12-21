@@ -7,7 +7,13 @@ layout: base
   <div class="hero">
     <div class="eyebrow">
       <span class="eyebrow-line" aria-hidden="true"></span>
-      <span class="eyebrow-text">{{ page.eyebrow }}</span>
+      <span class="eyebrow-text">
+        {% if page.permalink contains "/products/" %}
+          <a href="/products/" style="color: inherit; text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px;">Product Management</a> / {{ page.eyebrow }}
+        {% else %}
+          {{ page.eyebrow }}
+        {% endif %}
+      </span>
     </div>
     <h1 class="cs-h1">{{ page.headline }}<br /><em>{{ page.headline_em }}</em></h1>
     {% if page.pills %}
@@ -44,6 +50,12 @@ layout: base
     <a href="{{ page.nav_prev.href }}" class="cnl">
       <span class="cnd">← {{ page.nav_prev.direction | default: "Previous" }}</span>
       <span class="cnt">{{ page.nav_prev.label }}</span>
+    </a>
+    {% endif %}
+    {% if page.permalink contains "/products/" %}
+    <a href="/products/" class="cnl cnl-center">
+      <span class="cnd">Overview</span>
+      <span class="cnt">Product Management</span>
     </a>
     {% endif %}
     {% if page.nav_next %}

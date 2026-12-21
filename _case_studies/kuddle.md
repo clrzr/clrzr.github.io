@@ -1,59 +1,204 @@
 ---
 layout: case-study
 title: "Kuddle: Business Operating System"
-description: "Product management decisions behind Kuddle: discovering who actually needs the product, shipping v1 to watch module utilization before v2 polish, and designing software that takes work off the owner's plate."
-eyebrow: "Product Management · Case Study"
+description: "Product management decisions behind Kuddle: segmenting high-ticket vs. high-volume buyers, cutting offline mode for owner visibility, Progressive Emergence, and polishing v2 from module utilization."
+eyebrow: "Kuddle"
 headline: "Doing the Work"
 headline_em: "For the Owner"
 permalink: /products/kuddle/
+pills:
+  - label: "Product Management"
+    live: true
+  - label: "2×2 Segment Shift"
+  - label: "Progressive Emergence"
+  - label: "v1 → Utilization → v2"
+nav_next:
+  href: "/products/approvalflow/"
+  label: "ApprovalFlow"
 ---
 
-When we started Kuddle, we targeted **low-value, low-volume businesses** because they were the most available and easiest to reach.
+When we started Kuddle, we went after **low-value, low-volume businesses** because they were everywhere and easy to reach. They churned almost immediately.
 
-That turned out to be the wrong target. When what you sell is inexpensive, the cost of getting a record wrong is negligible. When your order volume is low, neither you nor your staff are ever really overwhelmed—so there is very little reason to change how you already run things.
+Watching who stayed versus who walked away reshaped who we build for, what we cut from the product, and how we decide which modules earn a second pass of UX polish.
 
-The product story of Kuddle is learning **who actually needs this**, **what has to be true for them to trust it**, and **how we decide what to build and polish next**.
+<figure class="case-image">
+  <img src="/images/kuddle.jpg" alt="Kuddle My Office overview showing Inflow and Outflow cards with privacy blur, Quick Actions, operational To-Dos, and the Valuation, Collections, and Insights deck" loading="lazy" />
+  <figcaption>Kuddle's My Office overview — multi-branch visibility, privacy blur on live inflows/outflows, and operational To-Dos kept separate from the Valuation, Collections, and Insights deck.</figcaption>
+</figure>
 
----
+## 1. Finding the Real Buyer
 
-## 1. Who Actually Needs It: High-Ticket & High-Volume
+Plotting early users across **ticket value (cost of an error)** and **order volume (operational load)** made our initial mistake obvious: when items are cheap and orders are few, mistakes cost almost nothing and nobody is overwhelmed—so changing habits isn't worth the effort.
 
-Once we got past the wrong initial segment, we found two kinds of business owners who actually lean into a system like Kuddle:
+<div class="pm-artifact">
+  <div class="pm-artifact-head">
+    <span class="pm-artifact-title">Customer Segment Matrix</span>
+    <span class="pm-artifact-tag">2×2 Prioritization · Ticket Value × Order Volume</span>
+  </div>
+  <div class="pm-matrix-frame">
+    <div class="pm-y-axis"><span>&larr; Low Ticket &middot; Cost of Error &middot; High Ticket &rarr;</span></div>
+    <div class="pm-matrix-grid">
+      <div class="pm-quad highlight">
+        <div class="pm-quad-meta">
+          <span class="pm-axis-coord">High Ticket &middot; Low Volume</span>
+          <span class="pm-badge fit">Strong Fit</span>
+        </div>
+        <h3 class="pm-quad-title">Reputation &amp; Staff Control</h3>
+        <p class="pm-quad-desc">One wrong quote, missed deposit, or staff mistake is expensive. Owners care deeply about looking credible to buyers and keeping tight eyes on their team.</p>
+      </div>
+      <div class="pm-quad highlight">
+        <div class="pm-quad-meta">
+          <span class="pm-axis-coord">High Ticket &middot; High Volume</span>
+          <span class="pm-badge best">Highest Urgency</span>
+        </div>
+        <h3 class="pm-quad-title">Full-Loop Operators</h3>
+        <p class="pm-quad-desc">High error cost <em>and</em> heavy daily throughput. Needs live staff oversight plus automated accounting, stock updates, and dispatch coordination.</p>
+      </div>
+      <div class="pm-quad muted">
+        <div class="pm-quad-meta">
+          <span class="pm-axis-coord">Low Ticket &middot; Low Volume</span>
+          <span class="pm-badge avoid">Wrong First Target</span>
+        </div>
+        <h3 class="pm-quad-title">Comfortable Informal Stalls</h3>
+        <p class="pm-quad-desc">Most available to reach, lowest retention. Mistakes are cheap and the team is never overwhelmed—so there is zero urgency to adopt software.</p>
+      </div>
+      <div class="pm-quad highlight">
+        <div class="pm-quad-meta">
+          <span class="pm-axis-coord">Low Ticket &middot; High Volume</span>
+          <span class="pm-badge fit">Strong Fit</span>
+        </div>
+        <h3 class="pm-quad-title">Workload-Overwhelmed Sellers</h3>
+        <p class="pm-quad-desc">Unit price doesn't matter once volume spikes. Manual tracking breaks; they stay when the system takes accounting, dispatch, and buyer updates off their plate.</p>
+      </div>
+    </div>
+    <div class="pm-x-axis">
+      <span>&larr; Low Order Volume</span>
+      <span>High Order Volume &rarr;</span>
+    </div>
+  </div>
+</div>
 
-- **High-ticket sellers:** Their margin for error is small. They worry about whether their team is doing the right thing, they don't want to shoot themselves in the foot, and they care about putting their best foot forward with buyers. That makes them open to structured software.
-- **High-volume sellers (regardless of item price):** Volume makes manual tracking unsustainable. What they care about is a system that **takes work off their plate**—seeing a sale come in, attributing it properly, handling the accounting, getting dispatch to pick it up, updating stock, and notifying the customer.
+Both winning segments want the exact same thing from software: **do work on behalf of the owner**, rather than handing them extra bookkeeping homework. Getting the full chain—sale comes in, books update, dispatch picks up, customer gets notified—to run with minimal effort is the north star we are still pushing toward.
 
-Both groups share the same expectation: **the technology has to do work on behalf of the business owner**, not give them extra homework. Getting that full loop—from sale to accounting to dispatch to customer update—to run seamlessly is the direction we're still pushing toward.
+## 2. Product Cuts Driven by Owner Psychology
 
----
+Even when a business fits (`money → fulfillment → delivery`), owners react to anxiety and friction long before they care about double-entry math. Three user behaviors forced direct product cuts:
 
-## 2. Designing Around Owner Anxiety & Psychology
+<div class="pm-artifact">
+  <div class="pm-artifact-head">
+    <span class="pm-artifact-title">Observed Friction &rarr; Product Decision</span>
+    <span class="pm-artifact-tag">Behavioral Signals &amp; Scope Cuts</span>
+  </div>
+  <div class="pm-compare">
+    <div class="pm-compare-row">
+      <div class="pm-compare-cell problem">
+        <span class="pm-cell-kicker">User Anxiety</span>
+        <span class="pm-cell-title">Offline Mode Created Staff Blind Spots</span>
+        <p class="pm-cell-desc">Absent owners rely on software as their eyes and ears. When staff could work offline, owners couldn't watch sales move live—and staff had no urgency to reconnect.</p>
+      </div>
+      <div class="pm-compare-arrow">&rarr;</div>
+      <div class="pm-compare-cell decision">
+        <span class="pm-cell-kicker">Product Cut</span>
+        <span class="pm-cell-title">Cut Offline Mode for Live Screen Sync</span>
+        <p class="pm-cell-desc">Removed offline queues so if a shop drops offline, everyone works to reconnect it—giving the owner a live, single-page view of money in and out.</p>
+      </div>
+    </div>
+    <div class="pm-compare-row">
+      <div class="pm-compare-cell problem">
+        <span class="pm-cell-kicker">User Friction</span>
+        <span class="pm-cell-title">"Opening Balance" Killed Signup Momentum</span>
+        <p class="pm-cell-desc">New users didn't understand accounting opening balances before seeing the product, causing avoidable onboarding drop-off.</p>
+      </div>
+      <div class="pm-compare-arrow">&rarr;</div>
+      <div class="pm-compare-cell decision">
+        <span class="pm-cell-kicker">Product Cut</span>
+        <span class="pm-cell-title">5-Step Signup + Background Wallet Seed</span>
+        <p class="pm-cell-desc">Removed opening balances from onboarding and seeded a default wallet automatically so owners can log their first sale in minute one.</p>
+      </div>
+    </div>
+    <div class="pm-compare-row">
+      <div class="pm-compare-cell problem">
+        <span class="pm-cell-kicker">User Psychology</span>
+        <span class="pm-cell-title">Financial Shame &amp; Till Commingling</span>
+        <p class="pm-cell-desc">Harsh red loss grades make owners close the app, and most early owners pull household cash straight from the business till.</p>
+      </div>
+      <div class="pm-compare-arrow">&rarr;</div>
+      <div class="pm-compare-cell decision">
+        <span class="pm-cell-kicker">Product Design</span>
+        <span class="pm-cell-title">Calm Insights + "Personal &amp; Household"</span>
+        <p class="pm-cell-desc">Banned "coaching" language, separated To-Dos from Insights, and added a dedicated household category that bridges owners onto a clean monthly salary.</p>
+      </div>
+    </div>
+  </div>
+</div>
 
-Even when a business fits structurally (`money → fulfillment → delivery`), owners judge the software through human anxiety before they ever judge ledger math:
+## 3. Pacing Complexity: Progressive Emergence
 
-1. **Managing staff without blind spots (why we dropped offline mode):** Owners who aren't on the shop floor need the software to be their eyes and ears. An offline mode sounds convenient, but it creates blind spots—and when a system keeps working offline, staff feel zero urgency to bring it back online. Removing offline mode meant everyone feels the pressure to keep the connection live so the owner sees money and stock moving in real time.
-2. **Meeting owners without financial shame:** Showing an owner a harsh red loss screen on Day 1 makes them close the app. We banned `"coaching"` language, separated operational To-Dos from calm **Insights**, and added a standalone **`Personal & Household`** category so owners who pull till cash for home expenses aren't lectured or forced into formal equity entries.
-3. **Removing onboarding friction:** Users didn't understand "opening balances" during signup and dropped off, so we removed it from onboarding and seeded their default wallet in the background so they can record a sale immediately.
+Dropping 11 modules on a phone screen on Day 1 overwhelms new owners, while hiding features behind `"coming soon"` stubs or 9-month calendar timers punished fast-moving businesses. We replaced both with activity-based **Progressive Emergence**:
 
----
+<div class="pm-artifact">
+  <div class="pm-artifact-head">
+    <span class="pm-artifact-title">Day-1 Surface vs. Earned Milestones</span>
+    <span class="pm-artifact-tag">Progressive Emergence Blueprint</span>
+  </div>
+  <div class="pm-board">
+    <div class="pm-col">
+      <div class="pm-col-head">
+        <span class="pm-col-title">Live on Day 1</span>
+        <span class="pm-col-count">6 Calm Surfaces</span>
+      </div>
+      <div class="pm-col-list">
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Money &amp; Relationships</span>
+          <span class="pm-chip-rule">Record inflows, outflows, customers, and suppliers immediately.</span>
+        </div>
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Inventory &amp; Projects</span>
+          <span class="pm-chip-rule">Catalog items plus Simple Processes (ordered steps without forced BOM tables).</span>
+        </div>
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">My Office &amp; Organization</span>
+          <span class="pm-chip-rule">Core reports, files, and branch/role settings.</span>
+        </div>
+      </div>
+    </div>
+    <div class="pm-col accent-col">
+      <div class="pm-col-head">
+        <span class="pm-col-title">Visible &amp; Unlocked by Activity</span>
+        <span class="pm-col-count">6 Milestones</span>
+      </div>
+      <div class="pm-col-list">
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Dispatch &amp; Manufacturing</span>
+          <span class="pm-chip-rule">Unlocks at 1 sellable item + first sale (or first production item).</span>
+        </div>
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Approvals, Staff &amp; Check-and-Balance</span>
+          <span class="pm-chip-rule">Unlocks on first invited team member + initial transaction history (or 4 owner till pulls).</span>
+        </div>
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Compliance (+ Day-1 VAT Escape Hatch)</span>
+          <span class="pm-chip-rule">Unlocks after 10 transactions across 7 active days—or immediately if already VAT-registered.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-## 3. Keeping Day 1 Calm: Progressive Emergence
+**Active tension we monitor:** When an owner signs up *today* specifically because a sales rep is skimming cash, locking `Staff`, `Approvals`, or `Check & Balance` behind early transaction counts delays the exact relief they came for. Auditing Day-1 locks against urgent control triggers remains an active roadmap check.
 
-Dropping an 11-module system on a business owner on Day 1 guarantees overwhelm. Earlier, upcoming modules sat behind `"coming soon"` stubs or arbitrary 9-month timers.
+## 4. Roadmap & The Two-Version Release Loop
 
-We replaced those with **Progressive Emergence**:
-- **Day 1 stays focused** on six core areas (`Money`, `Relationships`, `Inventory`, `Projects`, `My Office`, `Organization`).
-- **Advanced modules unlock through real activity:** `Dispatch`, `Manufacturing`, `Check & Balance`, `Staff`, `Compliance`, and `Approvals` stay visible as locked milestones that unlock as the business logs sales, items, or team members—with a Day-1 escape hatch for `Compliance` if the business is already VAT-registered.
-- **Open tension we're watching:** If an owner signs up *because* a staff member is stealing cash today, locking `Staff` or `Check & Balance` behind transaction thresholds delays the exact control they came for. Auditing Day-1 locks against urgent control needs is an ongoing balance.
+The roadmap shifts continuously as customer conversations surface new urgency signals. Rather than over-polishing every feature upfront, we instrumented the data model to track **module utilization** on an internal monitoring panel and run a strict **two-version loop**:
 
----
+```mermaid
+flowchart LR
+    Sig["Customer Signals\n(Reshape Roadmap)"] --> V1["Ship v1\n(Functional, Instrumented)"]
+    V1 --> Panel["Internal Utilization Panel\n(Track Module Adoption)"]
+    Panel --> Gate{"Utilization\nClimbing?"}
+    Gate -->|"Flat / Low"| Hold["Hold at v1\n(Don't Polish Unused UX)"]
+    Gate -->|"Climbing"| Watch["Watch Session Recordings\n(Spot Hesitation & Drop-Offs)"]
+    Watch --> V2["Ship v2 Polish\n(Targeted UX Cleanup)"]
+```
 
-## 4. Roadmap, Sprints, and the Two-Version Rule
-
-I keep a roadmap, and it changes as I talk to customers—every customer conversation sends signals about what is actually urgent and shifts where things sit.
-
-To avoid polishing features nobody uses, we follow a **two-version release loop** backed by instrumentation:
-
-1. **Data model built for usability tracking:** We made sure the data model supports tracking how the product is actually used, surfaced in an internal **monitoring panel** that tracks **module utilization**.
-2. **Ship v1, watch usage climb:** When we release a feature for the first time, we know it will need polish—but we don't over-invest upfront.
-3. **Polish v2 where utilization proves demand:** When we see a module's utilization climbing, we go back for **v2**, watch **session recordings** to see exactly where users hesitate or get stuck, and clean up the UX there.
+If a module's usage stays flat, we don't burn sprints polishing it. Once utilization climbs, we pull **session recordings**, find the exact screens where people hesitate or misclick, and ship **v2** to smooth out a workflow users have already proven they value.

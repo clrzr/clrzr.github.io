@@ -60,7 +60,7 @@ nav {
   -webkit-backdrop-filter: blur(10px);
   z-index: 100;
 }
-.nav-inner { display: flex; justify-content: space-between; align-items: center; }
+.nav-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
 .nav-brand {
   font-family: 'Oswald', sans-serif;
   font-size: 32px;
@@ -85,7 +85,7 @@ nav {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
 }
-.nav-links { display: flex; gap: 24px; }
+.nav-links { display: flex; gap: 12px 24px; flex-wrap: wrap; }
 .nav-link {
   font-family: 'DM Mono', monospace;
   font-size: 11px;

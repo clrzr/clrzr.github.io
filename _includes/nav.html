@@ -5,7 +5,7 @@
     </a>
     <div class="nav-links">
       {% for link in site.data.nav %}
-        <a href="{{ link.href }}" class="nav-link{% if page.url == link.href %} active{% endif %}">{{ link.label }}</a>
+        <a href="{{ link.href }}" class="nav-link{% if page.url == link.href or page.url contains link.href %} active{% endif %}">{{ link.label }}</a>
       {% endfor %}
     </div>
   </div>

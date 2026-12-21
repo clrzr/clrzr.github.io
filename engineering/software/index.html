@@ -206,7 +206,7 @@ permalink: /engineering/software/
   <header class="domain-hero">
     <div class="domain-eyebrow">
       <span class="domain-eyebrow-line" aria-hidden="true"></span>
-      <span class="domain-eyebrow-text"><a href="/engineering/" style="color: inherit; text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px;">Engineering</a> / Software Engineering</span>
+      <span class="domain-eyebrow-text">Discipline</span>
     </div>
     <h1 class="domain-title">Software Engineering</h1>
     <p class="domain-lead">
@@ -217,7 +217,7 @@ permalink: /engineering/software/
   <section class="specs-section">
     <div class="specs-header">
       <h2 class="specs-title">Systems</h2>
-      <span class="specs-tag">8 Specifications</span>
+      <span class="specs-tag">9 Specifications</span>
     </div>
 
     <div class="specs-list">
@@ -227,13 +227,13 @@ permalink: /engineering/software/
         <div class="spec-main">
           <h3 class="spec-heading">A Ledger's Core Model</h3>
           <p class="spec-desc">
-            Tracks who owns money and how it moves across pooled accounts, keeps balances correct, holds funds during payment, and recovers reliably after failures.
+            How to never lose a cent or corrupt a balance when money moves across pooled bank accounts and messy external payment rails.
           </p>
           <div class="spec-pills">
-            <span class="pill">Fintech</span>
             <span class="pill">Double-Entry Balancing</span>
             <span class="pill">Hold &amp; Settle</span>
             <span class="pill">Universal Clearing</span>
+            <span class="pill">Derived State</span>
           </div>
         </div>
         <div class="spec-action">
@@ -247,13 +247,13 @@ permalink: /engineering/software/
         <div class="spec-main">
           <h3 class="spec-heading">Payment Intent Architecture</h3>
           <p class="spec-desc">
-            Separates choosing a recipient from sending payment. It verifies the recipient first, runs checks while the user enters the amount, and prevents duplicate payments.
+            How to confirm a payment in under 150ms without ever sending money to the wrong person or charging a user twice.
           </p>
           <div class="spec-pills">
-            <span class="pill">Fintech</span>
             <span class="pill">Intent Separation</span>
             <span class="pill">Parallel Validation</span>
-            <span class="pill">No Duplicate Payments</span>
+            <span class="pill">No Duplicate Charges</span>
+            <span class="pill">Rail Decoupling</span>
           </div>
         </div>
         <div class="spec-action">
@@ -267,12 +267,11 @@ permalink: /engineering/software/
         <div class="spec-main">
           <h3 class="spec-heading">Continuous Signal Risk Engine</h3>
           <p class="spec-desc">
-            Checks fraud risk without making users wait. It collects activity in the background, spots impossible travel, and prepares a risk answer before payment confirmation.
+            How to catch stolen sessions and impossible travel before money leaves—without making legitimate users wait at checkout.
           </p>
           <div class="spec-pills">
-            <span class="pill">Fintech</span>
             <span class="pill">Asynchronous Pipeline</span>
-            <span class="pill">Kinematic Velocity</span>
+            <span class="pill">Impossible Travel Math</span>
             <span class="pill">Memory Cache</span>
           </div>
         </div>
@@ -287,10 +286,9 @@ permalink: /engineering/software/
         <div class="spec-main">
           <h3 class="spec-heading">Device Boundary &amp; Identity Engine</h3>
           <p class="spec-desc">
-            Keeps onboarding working when identity providers fail. It can try another provider, protect personal data, and stop old or lost devices from staying signed in.
+            How to keep sign-ups moving when government ID providers go down, protect personal IDs from database leaks, and lock stolen phones out immediately.
           </p>
           <div class="spec-pills">
-            <span class="pill">Fintech</span>
             <span class="pill">Single-Device Boundary</span>
             <span class="pill">Decoupled Verification</span>
             <span class="pill">Active Session Revocation</span>
@@ -307,13 +305,13 @@ permalink: /engineering/software/
         <div class="spec-main">
           <h3 class="spec-heading">Journal Spine &amp; Atomic Write Pipeline</h3>
           <p class="spec-desc">
-            Unifies heterogeneous business events into one double-entry read spine with bulk hydrators while enforcing a strict four-actor write boundary.
+            How to show a business owner one honest money history across sales, credit, loans, and payroll—without missing transactions or counting anything twice.
           </p>
           <div class="spec-pills">
             <span class="pill">Journal Spine</span>
-            <span class="pill">Hydration Registry</span>
-            <span class="pill">Four-Actor Boundary</span>
-            <span class="pill">Atomic Write Bundles</span>
+            <span class="pill">Bulk Detail Loaders</span>
+            <span class="pill">Strict Boundaries</span>
+            <span class="pill">All-or-Nothing Saves</span>
           </div>
         </div>
         <div class="spec-action">
@@ -327,7 +325,7 @@ permalink: /engineering/software/
         <div class="spec-main">
           <h3 class="spec-heading">Raw Facts in the Database, Rules in Code</h3>
           <p class="spec-desc">
-            Keeps PostgreSQL limited to raw business facts while country laws, tax rates, currency divisors, and deadlines live in testable Go code.
+            How to build financial software for any country from day one without touching your database schema every time a currency or tax law changes.
           </p>
           <div class="spec-pills">
             <span class="pill">Jurisdiction Decoupling</span>
@@ -346,7 +344,7 @@ permalink: /engineering/software/
         <div class="spec-main">
           <h3 class="spec-heading">Why We Killed Offline Mode for Real-Time Sync</h3>
           <p class="spec-desc">
-            Why IndexedDB queues created blind spots for owners managing staff—and how direct online commits with live screen sync replaced them.
+            Why offline-first breaks trust when business owners manage staff—and how to keep a multi-user app fast without lying about what actually saved.
           </p>
           <div class="spec-pills">
             <span class="pill">Direct Online Commit</span>
@@ -359,18 +357,39 @@ permalink: /engineering/software/
         </div>
       </a>
 
-      <!-- 08: Designing for 100-150ms Under Complex Operations -->
+      <!-- 08: Designing for ~100ms in a Complex System -->
       <a href="/engineering/software/sub-150ms-backend-architecture/" class="spec-card">
         <span class="spec-num">08</span>
         <div class="spec-main">
-          <h3 class="spec-heading">Designing for 100–150ms Under Complex Operations</h3>
+          <h3 class="spec-heading">Designing for ~100ms in a Complex System</h3>
           <p class="spec-desc">
-            Cutting ORMs for sqlc, choosing Go and Connect-RPC, and splitting database pools so PostgreSQL keeps hot user query plans warm.
+            Opinions on hitting ~100ms response times when one request has to validate rules, update stock, and post balanced accounting entries—and how every layer stacks together.
           </p>
           <div class="spec-pills">
-            <span class="pill">100–150ms Target</span>
-            <span class="pill">sqlc &amp; Plan Caching</span>
-            <span class="pill">4-Pool Isolation</span>
+            <span class="pill">~100ms Target</span>
+            <span class="pill">Stacking Latency Wins</span>
+            <span class="pill">sqlc &amp; Plan Warming</span>
+            <span class="pill">Pool Isolation</span>
+          </div>
+        </div>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 09: Traceable Multi-Step Document Workflows -->
+      <a href="/engineering/software/traceable-approval-workflows/" class="spec-card">
+        <span class="spec-num">09</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">Traceable Multi-Step Document Workflows</h3>
+          <p class="spec-desc">
+            How to make institutional document approvals tamper-evident across isolated tenant databases, concurrent reviewers, and embedded editors.
+          </p>
+          <div class="spec-pills">
+            <span class="pill">Ordered Step Locks</span>
+            <span class="pill">Database-Per-Tenant</span>
+            <span class="pill">Authorized File Serving</span>
+            <span class="pill">Outbox Notifications</span>
           </div>
         </div>
         <div class="spec-action">

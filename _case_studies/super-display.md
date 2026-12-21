@@ -2,7 +2,7 @@
 layout: system
 title: "Super Display"
 headline: "Super Display"
-subtitle: "Three mechanical redesigns—from iron to modular aluminum—under changing site constraints, local fabrication limits, and an inter-state transport budget."
+subtitle: "How to design a physical hardware enclosure when the wall backing, part dimensions, workshop budget, and shipping plan all change mid-build."
 eyebrow: "Mechanical Design"
 permalink: /engineering/mechanical-design/super-display/
 pills:
@@ -12,16 +12,26 @@ pills:
   - label: "3D-Printed Fasteners"
   - label: "Modular Enclosure"
   - label: "Open Source"
-nav_prev:
-  href: "/engineering/mechanical-design/"
-  label: "Mechanical Design"
 ---
 
 > The final team build—schematics, BOM, firmware, and assembly steps—is documented openly on [hardwarethings.org/super-display](https://hardwarethings.org/super-display){:target="_blank" rel="noopener noreferrer"}. This page focuses on the **mechanical design decisions** I made, why they changed three times, and the constraints behind them.
 
 ---
 
-## 1. Starting Point: Winning the Competition
+## 1. The Stakes: Shipping Hardware When Every Constraint Moves
+
+On paper, designing an enclosure looks linear: pick a material, model the frame, mount the electronics, and bolt it to the wall. In a real build with tight funding, almost nothing stays still—the wall turns out not to be concrete, local workshops price out your first material, parts arrive slightly off from the manufacturer's datasheet, and you suddenly have to transport the finished unit across states without a freight budget.
+
+Getting **Super Display**—an open-source airport display greeting travelers in Nigerian languages—built and mounted meant **stacking five practical decisions as reality shifted**:
+1. **Pair visuals with audio from day one** — airports serve visually impaired travelers too, so accessibility shaped the physical housing early.
+2. **Pivot from iron to aluminum** — once site photos revealed a lightweight fiberglass wall backing and local iron/CNC quotes blew the budget.
+3. **Cut mounted weight with 3D-printed fasteners & an external battery box** — keeping heavy cells off the wall while using sponsored 3D printing instead of metal brackets.
+4. **Bend a perforated 90° aluminum frame for single-fan airflow** — venting heat from the LED panels and power converters without extra fans.
+5. **Break the frame into a modular kit** — so the entire enclosure could pack into a bag in Kwara State and reassemble cleanly in Lagos.
+
+---
+
+## 2. Starting Point: Winning the Competition
 
 Super Display started as an entry for the **Welcome To Nigeria Challenge**: a physical display for Nigeria's busiest international airports that greets arriving travelers with *"Welcome"* in Nigerian languages.
 
@@ -31,7 +41,7 @@ For the initial pitch, we spec'd the frame in **iron**. At that stage, we didn't
 
 ---
 
-## 2. Three Major Enclosure Redesigns
+## 3. Three Major Enclosure Redesigns
 
 Once we won and moved into building the physical unit, new constraints kept arriving. By the time the product was ready for submission, the enclosure had gone through **three complete physical redesigns**.
 
@@ -42,7 +52,7 @@ flowchart LR
     V2b -->|"Fabricated in Kwara State,\nshipped to Lagos in a bag"| V3["v3: Modular Breakdown\n(Disassemble & Reassemble)"]
 ```
 
-### 2.1 Material Pivot: Iron → Aluminum
+### 3.1 Material Pivot: Iron → Aluminum
 
 After the win, we received photos and details of the actual installation spot in the airport. The area was already crowded with LED signage, so our unit had to sit further along—on a wall backing that was **not concrete** (fiberglass / lightweight cladding). An iron frame was immediately too heavy for the wall to support safely.
 
@@ -52,7 +62,7 @@ At the same time, local fabrication reality killed our backup options:
 
 Switching from iron to aluminum meant throwing out the original mechanical spec and redesigning the entire enclosure from top to bottom.
 
-### 2.2 Weight Budget, 3D Printing & Internal Layout
+### 3.2 Weight Budget, 3D Printing & Internal Layout
 
 With a lightweight wall backing, every gram mattered. Two decisions drove the second major revision:
 
@@ -63,7 +73,7 @@ With a lightweight wall backing, every gram mattered. Two decisions drove the se
 3. **Bent Aluminum Airflow:**
    Heat buildup from the LED matrix and power electronics was a real concern. We built the main square frame from an aluminum panel bent **90 degrees** to form two sides, and added **perforations** along the bent profile. That gave us clean intake/exhaust vents so a **single cooling fan** was enough to push air across the entire enclosure.
 
-### 2.3 Datasheet Tolerances vs. Physical Reality
+### 3.3 Datasheet Tolerances vs. Physical Reality
 
 We had to design the 3D-printed joiners and mounts **before the LED panels physically arrived**, working strictly off the manufacturer's published dimensions.
 
@@ -73,7 +83,7 @@ When the panels finally arrived and we assembled the frame, the real panels were
 
 It was a stroke of luck that saved us from reprinting and re-drilling the frame under a tight deadline, and a sharp lesson in trusting hardware datasheets over physical parts in hand.
 
-### 2.4 Solving Logistics With Modularity (Kwara → Lagos)
+### 3.4 Solving Logistics With Modularity (Kwara → Lagos)
 
 Late in the build, a new constraint surfaced: the enclosure was being fabricated in **Kwara State**, while the final submission and deployment were in **Lagos State**.
 
@@ -82,7 +92,7 @@ We didn't have the logistics budget to crate and ship a rigid, assembled display
 
 ---
 
-## 3. What I'd Do Differently
+## 4. What I'd Do Differently
 
 Looking back at the build, four upfront changes would have eliminated most of the late-stage rework:
 

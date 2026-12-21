@@ -131,6 +131,13 @@
   definition: A bank account that holds funds belonging to multiple customers, with each customer's share tracked separately in software.
   explanation: Pooling can simplify banking operations, but the software ledger must accurately represent each customer's ownership and reconcile those records against the real account.
 
+- term: PostgreSQL
+  slug: postgresql
+  aliases: [Postgres]
+  category: Software architecture
+  definition: An open-source relational database known for strict data integrity, transactions, and row-level security.
+  explanation: PostgreSQL stores structured records in tables and enforces rules across them—such as all-or-nothing transactions, unique constraints, and tenant isolation—so financial and operational data stay consistent even when many requests arrive at once.
+
 - term: QR code
   slug: qr-code
   aliases: [QR codes, QR]

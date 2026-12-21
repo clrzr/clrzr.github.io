@@ -1,0 +1,260 @@
+---
+layout: base
+title: "Resources — Interactive Tools & Templates"
+description: "Practical tools and workbenches I use to scope products, run stakeholder discovery, and stress-test trade-offs."
+permalink: /resources/
+---
+
+<style>
+  .res-wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+  .res-hero {
+    padding: 90px 0 60px;
+    border-bottom: 2px solid var(--border);
+  }
+  .res-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .res-eyebrow-line {
+    width: 36px;
+    height: 2px;
+    background: var(--accent);
+  }
+  .res-eyebrow-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .res-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(38px, 9vw, 84px);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: var(--text);
+    margin: 0 0 24px;
+  }
+  .res-lead {
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--text-body);
+    font-weight: 500;
+    max-width: 760px;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .res-section {
+    padding: 70px 0 100px;
+  }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 40px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .section-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(28px, 4vw, 36px);
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  .section-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .res-list {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .res-card {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    gap: 40px;
+    align-items: center;
+    padding: 40px 36px;
+    background: var(--bg-raised);
+    border: 2px solid var(--border);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .res-card:hover {
+    transform: translate(-4px, -4px);
+    box-shadow: 8px 8px 0 var(--accent);
+  }
+  .card-num {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(40px, 5vw, 56px);
+    font-weight: 700;
+    color: var(--border-light);
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .res-card:hover .card-num {
+    color: var(--accent);
+  }
+  .card-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .card-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(24px, 3.5vw, 36px);
+    font-weight: 700;
+    text-transform: uppercase;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    transition: color 0.2s;
+  }
+  .res-card:hover .card-title {
+    color: var(--accent);
+  }
+  .card-desc {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text-body);
+    max-width: 680px;
+    text-wrap: pretty;
+  }
+  .card-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    background: var(--bg);
+    font-weight: 500;
+  }
+  .card-action {
+    display: flex;
+    align-items: center;
+  }
+  .action-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text);
+    padding: 12px 20px;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+  .res-card:hover .action-btn {
+    background: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .res-wrap {
+      padding: 0 20px;
+    }
+    .res-hero {
+      padding: 48px 0 40px;
+    }
+    .res-lead {
+      font-size: 17px;
+    }
+    .res-section {
+      padding: 48px 0 64px;
+    }
+    .section-header {
+      margin-bottom: 28px;
+    }
+    .res-card {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 24px 20px;
+    }
+    .card-num {
+      display: none;
+    }
+    .card-action {
+      justify-content: flex-start;
+    }
+  }
+</style>
+
+<div class="res-wrap">
+  <header class="res-hero">
+    <div class="res-eyebrow">
+      <span class="res-eyebrow-line" aria-hidden="true"></span>
+      <span class="res-eyebrow-text">Workbench</span>
+    </div>
+    <h1 class="res-title">Resources</h1>
+    <p class="res-lead">
+      Interactive tools I use in live scoping sessions to lock boundaries, rank what ships first, and leave with a written decision.
+    </p>
+  </header>
+
+  <section class="res-section">
+    <div class="section-header">
+      <h2 class="section-title">Tools</h2>
+      <span class="section-tag">Browser-Based &middot; Zero Login</span>
+    </div>
+
+    <div class="res-list">
+      <!-- 01: PM Scoping & Prioritization Workbench -->
+      <a href="/resources/pm-frameworks/" class="res-card">
+        <span class="card-num">01</span>
+        <div class="card-main">
+          <span class="card-tag">Interactive Scoping Tool</span>
+          <h3 class="card-title">PM Scoping &amp; Prioritization Workbench</h3>
+          <p class="card-desc">
+            A connected five-step session tool—Context Brief, MoSCoW scope cuts, auto-ranked RICE scoring, Kano classification, and IF-THEN business cases—with capacity checks and one-click Markdown export.
+          </p>
+          <div class="card-pills">
+            <span class="pill">Shared Feature Pool</span>
+            <span class="pill">MoSCoW &rarr; RICE &rarr; Kano</span>
+            <span class="pill">Capacity Sanity Check</span>
+            <span class="pill">Markdown Export</span>
+          </div>
+        </div>
+        <div class="card-action">
+          <span class="action-btn">Open tool &rarr;</span>
+        </div>
+      </a>
+    </div>
+  </section>
+</div>

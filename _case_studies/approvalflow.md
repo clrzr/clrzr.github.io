@@ -1,95 +1,210 @@
 ---
 layout: case-study
-title: "ApprovalFlow: Document Approval"
-description: "How explicit workflow state, workspace isolation, and controlled file access support accountable document decisions."
-eyebrow: "ApprovalFlow / Engineering"
-headline: "Making Decisions"
-headline_em: "Traceable"
+title: "ApprovalFlow: Institutional Document Approvals"
+description: "Product decisions behind ApprovalFlow: designing institutional approval routing for non-technical university leaders and shipping from prototype to production in six weeks."
+eyebrow: "ApprovalFlow"
+headline: "Workflows People"
+headline_em: "Can Understand"
 permalink: /products/approvalflow/
+pills:
+  - label: "Product Management"
+    live: true
+  - label: "2-Week Prototype"
+  - label: "6-Week Launch"
+  - label: "Institutional UX"
+nav_prev:
+  href: "/products/kuddle/"
+  label: "Kuddle"
 ---
 
-I worked with the client's technical lead in recurring technical and design meetings to shape ApprovalFlow for a government institution serving universities. We started from a concrete requirement: a document had to move through the right people and end in a decision the institution could trace. That meant preserving the order of actions, distinguishing review from approval, allowing the process to change in controlled ways, and keeping each university's data separate.
+ApprovalFlow was built for a government commission coordinating document sign-offs across multiple universities—where a single document moves across faculty, department heads, deans, and senate committees, and nobody could previously prove *which exact version* had received final sign-off.
+
+Working directly with the client's technical lead in recurring product and design reviews, we had **two weeks to ship a working prototype** and **six weeks to reach production**.
 
 <figure class="case-image">
   <img src="/images/approvalflow.png" alt="ApprovalFlow document approval interface" loading="lazy" />
-  <figcaption>ApprovalFlow, the document approval interface.</figcaption>
+  <figcaption>ApprovalFlow — clear step ownership, version certainty, and plain-language routing.</figcaption>
 </figure>
 
-I designed the system around those responsibilities rather than treating approval as a button that changes a status. Its main components are a Next.js application and API, a control plane for workspace routing, a PostgreSQL database for each workspace, file storage, an external document editor, and a separate licensing service.
+## 1. Designing for Administratively Senior, Non-Technical Users
 
-```mermaid
-flowchart LR
-    User["Requester or approver"] --> App["ApprovalFlow app and API"]
-    App --> Control["Control plane<br/>workspace and identity routing"]
-    Control --> Tenant["Workspace PostgreSQL database<br/>files, requests, steps, audit"]
-    App --> Storage["Local or S3-compatible file storage"]
-    Editor["ONLYOFFICE"] -->|"Authorized file access"| App
-    App --> License["Licensing service"]
-    License -->|"License-change webhook"| App
-    App --> Notify["Notification outbox"]
-```
+University administrators and senior officials know their institutional rules cold—who needs to comment, who holds veto power, and when a committee threshold is met. What they will *not* do is program a drag-and-drop flowchart builder.
 
-The first design problem was how to represent the request itself. A generic status field could say “pending” or “approved,” but it would not explain which person had acted, what kind of action they took, or what step should happen next. I modeled a request as an approval record with an ordered sequence of assigned steps. Each step has a type and an outcome, so the system can apply different rules to a review and an approval.
+Mapping the product space across **routing flexibility** and **setup complexity** defined our core UX boundary:
 
-```mermaid
-flowchart TD
-    File["Eligible file and workflow"] --> Validate["Validate access and workflow"]
-    Validate --> Create["Create request, ordered steps, and file state"]
-    Create --> Assignee["Route current step to its assignee"]
-    Assignee --> Kind{"Review or approval?"}
-    Kind -->|"Review"| Feedback["Record feedback"]
-    Kind -->|"Approval"| Decision{"Approve or deny"}
-    Feedback --> Advance["Advance the sequence"]
-    Decision -->|"Approve"| Advance
-    Decision -->|"Deny"| Rejected["End as denied"]
-    Advance --> More{"More steps?"}
-    More -->|"Yes"| Assignee
-    More -->|"No"| Complete["Complete the request"]
-```
+<div class="pm-artifact">
+  <div class="pm-artifact-head">
+    <span class="pm-artifact-title">Workflow UX Trade-Off Matrix</span>
+    <span class="pm-artifact-tag">2×2 Product Positioning · Flexibility × Setup Burden</span>
+  </div>
+  <div class="pm-matrix-frame">
+    <div class="pm-y-axis"><span>&larr; Rigid Chains &middot; Routing Flexibility &middot; Real Institutional Rules &rarr;</span></div>
+    <div class="pm-matrix-grid">
+      <div class="pm-quad highlight">
+        <div class="pm-quad-meta">
+          <span class="pm-axis-coord">High Flexibility &middot; Low Setup Burden</span>
+          <span class="pm-badge best">Where We Built</span>
+        </div>
+        <h3 class="pm-quad-title">Structured Natural Patterns</h3>
+        <p class="pm-quad-desc">Covers sequential chains, parallel committee thresholds (e.g., 1-of-3), and authorized mid-flight step insertion—described in plain roles, zero node-wiring.</p>
+      </div>
+      <div class="pm-quad muted">
+        <div class="pm-quad-meta">
+          <span class="pm-axis-coord">High Flexibility &middot; High Setup Burden</span>
+          <span class="pm-badge avoid">Rejected</span>
+        </div>
+        <h3 class="pm-quad-title">Open-Ended Flowchart Builders</h3>
+        <p class="pm-quad-desc">Forces deans and administrators to think like software engineers configuring state machines. High error rate and immediate adoption resistance.</p>
+      </div>
+      <div class="pm-quad muted">
+        <div class="pm-quad-meta">
+          <span class="pm-axis-coord">Low Flexibility &middot; Low Setup Burden</span>
+          <span class="pm-badge avoid">Breaks in Practice</span>
+        </div>
+        <h3 class="pm-quad-title">Simple "Approve / Pending" Buttons</h3>
+        <p class="pm-quad-desc">Cannot distinguish commentary from sign-off, restarts the entire chain on a minor edit, and stalls whenever a missing reviewer is discovered late.</p>
+      </div>
+      <div class="pm-quad muted">
+        <div class="pm-axis-coord">Low Flexibility &middot; High Setup Burden</div>
+        <h3 class="pm-quad-title">Rigid IT-Configured Forms</h3>
+        <p class="pm-quad-desc">Requires an admin ticket every time a committee changes, pushing staff right back to email attachments and WhatsApp follow-ups.</p>
+      </div>
+    </div>
+    <div class="pm-x-axis">
+      <span>&larr; Natural for Non-Technical Staff</span>
+      <span>Requires Technical Setup &rarr;</span>
+    </div>
+  </div>
+</div>
 
-That distinction mattered to the institution: feedback needed to be part of the formal process without being mistaken for authorization. A review records feedback and advances the request. An approval can approve or deny, and denial ends the workflow. When a workflow includes approval, validation requires approval at the end. Request creation writes the request, its ordered steps, and the file's transition into review in one PostgreSQL transaction, keeping the initial state together.
+## 2. Three Workflow Rules Discovered in Stakeholder Reviews
 
-The sequence also had to remain correct when requests were acted on concurrently. Only the assigned participant can act on the current step, and earlier steps must permit that action. Before changing the step, the API locks its database row and checks that it is still pending. If two actions arrive for the same step, the first valid transition wins and the stale action is rejected. This keeps the database state authoritative even if a person's browser is out of date.
+Listening to how documents actually stalled inside universities surfaced three specific product rules:
 
-A fixed sequence, however, could not account for every missing review. Restarting a request would discard progress; unrestricted editing would make the process hard to govern. I made the sequence extendable by participants with process-modification permission. They can insert a review or append steps after the request begins. The trade-off is that the final route may differ from the original one, but the change is an authorized part of the recorded process.
-
-Next, I had to decide where workspace separation belonged. The institution needed both a self-hosted installation and hosted workspaces for the universities it served, with each workspace's data kept separate. Shared-database isolation, including row-level security, was considered, but did not meet the physical-separation requirement. So I separated routing from operational data: the control plane holds workspace and authentication-routing information, while each workspace has its own PostgreSQL database. In hosted mode, the application resolves the workspace from the user's session and routes requests to that database. Self-hosted mode runs with a single registered workspace.
-
-```mermaid
-flowchart LR
-    Session["User session"] --> Control["Control plane resolves workspace"]
-    Control --> TenantA["Workspace A database"]
-    Control --> TenantB["Workspace B database"]
-    subgraph SelfHosted["Self-hosted deployment"]
-        LocalUser["Local user"] --> App["ApprovalFlow"]
-        App --> LocalDB["Single workspace database"]
-    end
-```
-
-That choice makes the boundary clear in the data architecture and supports both deployment models. It also brings operational work: provisioning databases, running migrations, managing connections, and synchronizing identity across the control plane and workspace databases. Some identity updates use coordinated retries and rollback; other user-management paths do not use that centralized synchronization service, so the implementation is not uniform across every path.
-
-Files need their own boundary too. ApprovalFlow stores files locally or in S3-compatible storage, with tenant-scoped paths and administrator-managed migration between storage targets. Uploads are hashed for deduplication. Duplicate uploads by the same owner are prevented, and workspace-wide duplicate blocking can be configured. I kept that policy configurable in application code. The trade-off is that without a database uniqueness constraint, simultaneous identical uploads can still race. Since file bytes and their database record live in separate systems, a failed database write is handled with compensating cleanup rather than a single atomic transaction.
-
-For Office documents, I integrated ONLYOFFICE so people could edit within the workflow. The editor receives a signed, file-specific configuration, but ApprovalFlow remains responsible for authorization when the file is served. A signed file token alone is not enough to access it. This keeps document permissions with the application, while adding an editor service to the deployment.
-
-Licensing is another separate boundary. The company uses an external licensing service to manage client and workspace entitlements. That separation lets the company change or revoke a license when a client does not meet its financial agreement, without embedding that commercial decision in each approval workflow. ApprovalFlow caches license state and can refresh it in response to a signed license-change webhook. The exact timing and user-visible effect of a revocation depend on refresh and fallback behavior, so I would not claim that access changes instantaneously.
+<div class="pm-artifact">
+  <div class="pm-artifact-head">
+    <span class="pm-artifact-title">Institutional Pain &rarr; Workflow Rule</span>
+    <span class="pm-artifact-tag">Stakeholder Discovery</span>
+  </div>
+  <div class="pm-compare">
+    <div class="pm-compare-row">
+      <div class="pm-compare-cell problem">
+        <span class="pm-cell-kicker">Stakeholder Friction</span>
+        <span class="pm-cell-title">Feedback Got Mistaken for Sign-Off</span>
+        <p class="pm-cell-desc">Officials needed to leave formal comments on a draft without accidentally authorizing it—or blocking it from moving forward.</p>
+      </div>
+      <div class="pm-compare-arrow">&rarr;</div>
+      <div class="pm-compare-cell decision">
+        <span class="pm-cell-kicker">Product Rule</span>
+        <span class="pm-cell-title">Separate "Review" From "Approval"</span>
+        <p class="pm-cell-desc">A Review records feedback and advances the chain; an Approval authorizes or terminates it—and any approval chain must end with a final Approval.</p>
+      </div>
+    </div>
+    <div class="pm-compare-row">
+      <div class="pm-compare-cell problem">
+        <span class="pm-cell-kicker">Stakeholder Friction</span>
+        <span class="pm-cell-title">Revisions Forced Full Chain Restarts</span>
+        <p class="pm-cell-desc">If a Dean requested a minor edit at step 4, starting back at step 1 wasted weeks of busy professors' time.</p>
+      </div>
+      <div class="pm-compare-arrow">&rarr;</div>
+      <div class="pm-compare-cell decision">
+        <span class="pm-cell-kicker">Product Rule</span>
+        <span class="pm-cell-title">Resume at the Exact Stage of Rejection</span>
+        <p class="pm-cell-desc">Revised uploads keep every version on record (v1, v2, v3) and route straight back to the stage that asked for the revision.</p>
+      </div>
+    </div>
+    <div class="pm-compare-row">
+      <div class="pm-compare-cell problem">
+        <span class="pm-cell-kicker">Stakeholder Friction</span>
+        <span class="pm-cell-title">Missing Reviewers Discovered Mid-Flight</span>
+        <p class="pm-cell-desc">Real institutional processes often realize halfway through that legal or finance also needs to review before final sign-off.</p>
+      </div>
+      <div class="pm-compare-arrow">&rarr;</div>
+      <div class="pm-compare-cell decision">
+        <span class="pm-cell-kicker">Product Rule</span>
+        <span class="pm-cell-title">Controlled Mid-Flight Step Insertion</span>
+        <p class="pm-cell-desc">Authorized participants can insert a review step into an active request—preserving prior approvals while recording the route change.</p>
+      </div>
+    </div>
+  </div>
+</div>
 
 ```mermaid
 sequenceDiagram
-    participant Admin as Licensing administrator
-    participant License as Licensing service
-    participant App as ApprovalFlow
+    participant Sub as Submitter
+    participant Prof as Prior Reviewers
+    participant Dean as Dean (Stage 3)
+    participant Sen as Senate (Final)
 
-    Admin->>License: Change or revoke entitlement
-    App->>License: Request effective license
-    License-->>App: Return entitlement
-    License-->>App: Send signed change webhook
-    App->>License: Refresh license state
-    App->>App: Apply current product access
+    Sub->>Prof: Submit v1
+    Prof->>Dean: Reviewed & Passed
+    Dean->>Sub: Request Revision (with feedback)
+    Sub->>Dean: Upload v2 (Resumes directly at Dean — skips Prof)
+    Dean->>Sen: Approve v2
+    Sen->>Sen: Stamp v2 as Final Approved Record
 ```
 
-Finally, I kept notifications downstream of the decision. Approval state is committed to PostgreSQL first; notification work is queued separately in an outbox with deterministic identifiers to make repeated processing safe. A delayed notification therefore does not change the recorded decision. The outbox includes retry state, though the repository does not establish a periodic worker that guarantees every pending notification is replayed.
+## 3. Shipping in 6 Weeks: Scope & Sprint Sequencing
 
-Because the system records ordered steps and timestamps, it can report approval, rejection, and review status, completion duration, throughput, weekday timing, and per-step service-target performance. Those are measures the architecture makes available, not evidence by themselves of faster approvals or compliance with a particular standard.
+Hitting a **2-week prototype** and **6-week production release** for a government client meant drawing hard lines between launch-critical trust requirements and post-launch nice-to-haves:
 
-The design centers on a traceable request state, then gives that state the boundaries it needs: workspace-owned data, controlled file access, and separate supporting services for editing, licensing, and notification. The product requirements explain why those boundaries exist. The architecture shows how they work together, and where their trade-offs sit.
+<div class="pm-artifact">
+  <div class="pm-artifact-head">
+    <span class="pm-artifact-title">6-Week Delivery &amp; Scope Cut Board</span>
+    <span class="pm-artifact-tag">Timeline &amp; Prioritization</span>
+  </div>
+  <div class="pm-board cols-3">
+    <div class="pm-col">
+      <div class="pm-col-head">
+        <span class="pm-col-title">Weeks 1–2: Prototype</span>
+        <span class="pm-col-count">Alignment</span>
+      </div>
+      <div class="pm-col-list">
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">End-to-End Routing Loop</span>
+          <span class="pm-chip-rule">Sequential + parallel threshold flows validated live with client stakeholders.</span>
+        </div>
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Versioned Re-Submission</span>
+          <span class="pm-chip-rule">Proved rejection-resume without losing prior sign-offs.</span>
+        </div>
+      </div>
+    </div>
+    <div class="pm-col accent-col">
+      <div class="pm-col-head">
+        <span class="pm-col-title">Weeks 3–6: Production</span>
+        <span class="pm-col-count">Must-Ship</span>
+      </div>
+      <div class="pm-col-list">
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Per-University Isolation</span>
+          <span class="pm-chip-rule">Separate workspace environments + both hosted and self-hosted modes.</span>
+        </div>
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">In-Browser Office Editing</span>
+          <span class="pm-chip-rule">Reviewers edit and comment inside the workflow without downloading copies.</span>
+        </div>
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Operational License Control</span>
+          <span class="pm-chip-rule">Enable or suspend institutional workspaces commercially without code changes.</span>
+        </div>
+      </div>
+    </div>
+    <div class="pm-col">
+      <div class="pm-col-head">
+        <span class="pm-col-title">Cut / Deferred</span>
+        <span class="pm-col-count">Post-v1</span>
+      </div>
+      <div class="pm-col-list">
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">Custom Rule Scripting</span>
+          <span class="pm-chip-rule">Cut permanently to keep workflow setup usable by non-technical staff.</span>
+        </div>
+        <div class="pm-chip-row">
+          <span class="pm-chip-name">SLA &amp; Throughput Dashboards</span>
+          <span class="pm-chip-rule">Captured step timestamps from day one so analytics could ship later without blocking launch.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

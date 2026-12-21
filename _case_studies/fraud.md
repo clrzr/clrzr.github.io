@@ -2,14 +2,14 @@
 layout: system
 title: "Continuous Signal Risk Engine"
 headline: "Continuous Signal Risk Engine"
-subtitle: "Out-of-band behavioral signal aggregation, kinematic delta-velocity evaluation, and real-time risk caching for zero-latency transaction gating."
-eyebrow: "Fintech · Specification"
+subtitle: "How to catch stolen sessions and impossible travel before money leaves—without making legitimate users wait at checkout."
+eyebrow: "Software Engineering · Specification"
 permalink: /engineering/fintech/fraud/
 pills:
   - label: "Specification"
     live: true
   - label: "Asynchronous Pipeline"
-  - label: "Kinematic Velocity"
+  - label: "Impossible Travel Math"
   - label: "Zero-Latency Gating"
 nav_prev:
   href: "/engineering/fintech/payments/"
@@ -19,16 +19,15 @@ nav_next:
   label: "Device Boundary & Identity Engine"
 ---
 
-## 1. The Problem
+## 1. The Stakes: Stopping Account Takeovers Without Slowing Checkout
 
-Traditional fraud systems make a decision when the user tries to act, such as checking out or sending money. The payment waits while a large rules engine checks the transaction using fixed settings.
+If you run fraud checks *while* a user is trying to pay, you lose either way: run deep checks (location history, device changes, travel speed) and legitimate users sit waiting on a slow spinner; skip deep checks to stay fast and an attacker with stolen credentials drains the account before static IP blocklists notice.
 
-This approach has three problems:
-1. **It adds delay:** Location lookups, device checks, and behavioural analysis can take hundreds of milliseconds. That delay happens while the user is already trying to complete a payment.
-2. **It lacks context:** A final check only sees the transaction. It may miss earlier activity, such as where the session moved from or how quickly the user reached payment.
-3. **It misses new patterns:** Fixed rule lists may not identify a compromised account using valid credentials from an unfamiliar location or device.
-
-The Continuous Signal Risk Engine resolves these issues by **decoupling signal observation from transaction gating**. Risk evaluation is an asynchronous, ongoing background process that continuously maintains an up-to-date materialized risk profile in hot memory.
+Catching compromised accounts **without adding checkout delay** comes from **stacking four layers together**:
+1. **Fire-and-forget signals on every action:** Login, device telemetry, and payment init emit non-blocking background events so user actions never wait on the fraud engine.
+2. **Rolling behavioral windows in the background:** A stateful engine tracks frequency spikes, IP changes, and device swaps across 5-minute, 1-hour, and 24-hour windows before the user ever reaches checkout.
+3. **Physical travel-speed math (Haversine velocity):** Compare GPS coordinates and timestamps between consecutive events to catch impossible travel (e.g., 530 km in 4 minutes) even when an attacker uses clean residential IPs.
+4. **Pre-computed risk in memory (<2ms read):** Write the live risk score and block flags straight into an in-memory cache so the payment gate only performs a single `<2ms` lookup—backed by a strict 100ms fallback if the cache is cold.
 
 ---
 
@@ -52,8 +51,8 @@ flowchart TD
 (Kafka / Event Queue)"]
         PE["Stateful Profiling Engine
 (Rolling Aggregate Windows)"]
-        VE["Kinematic Velocity Engine
-(Spatiotemporal Delta Checks)"]
+        VE["Travel-Speed Check
+(Distance / Elapsed Time)"]
     end
 
     subgraph Serving["Low-Latency Serving Layer"]
@@ -148,6 +147,6 @@ To understand how the Ledger works see [A Ledger's Core Model](/engineering/fint
 | Rule | Statement | Enforcement |
 | :--- | :--- | :--- |
 | **Critical-Path Isolation** | Signal ingestion and scoring failures must never prevent upstream services from operating. | Asynchronous messaging decoupling with isolated circuit breakers. |
-| **Physical Feasibility** | No account may authorize transactions across geographic distances requiring speeds exceeding physical bounds. | Kinematic Haversine velocity computation on sequential geolocation telemetry. |
+| **Physical Feasibility** | No account may authorize transactions across geographic distances requiring speeds exceeding physical bounds. | Haversine travel-speed check across consecutive location events. |
 | **Sub-5ms Evaluation** | Transaction gating lookups must resolve in < 5ms under standard load. | In-memory key-value materialization of pre-calculated risk profiles. |
 | **Credential Cleanliness** | Raw security credentials (passwords, PINs, card CVVs) must never enter the signal stream. | Ingress schema sanitization rejecting prohibited payload fields. |

@@ -144,8 +144,10 @@ layout: base
     <div class="eyebrow">
       <span class="eyebrow-line" aria-hidden="true"></span>
       <span class="eyebrow-text">
-        {% if page.eyebrow contains "Fintech" or page.eyebrow contains "Financial Infrastructure" %}
-          <a href="/engineering/" style="color: inherit; text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px;">Engineering</a> / <a href="/engineering/fintech/" style="color: inherit; text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px;">Fintech</a> &middot; Specification
+        {% if page.eyebrow contains "Mechanical Design" %}
+          <a href="/engineering/mechanical-design/" style="color: inherit; text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px;">Mechanical Design</a>
+        {% elsif page.eyebrow contains "Software Engineering" or page.eyebrow contains "Fintech" or page.eyebrow contains "Financial Infrastructure" %}
+          <a href="/engineering/software/" style="color: inherit; text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px;">Software Engineering</a> &middot; Specification
         {% else %}
           {{ page.eyebrow | default: "Specification" }}
         {% endif %}
@@ -176,10 +178,17 @@ layout: base
       <span class="cnt">{{ page.nav_prev.label }}</span>
     </a>
     {% endif %}
-    <a href="/engineering/fintech/" class="cnl cnl-center">
+    {% if page.eyebrow contains "Mechanical Design" %}
+    <a href="/engineering/mechanical-design/" class="cnl cnl-center">
       <span class="cnd">Overview</span>
-      <span class="cnt">Fintech</span>
+      <span class="cnt">Mechanical Design</span>
     </a>
+    {% else %}
+    <a href="/engineering/software/" class="cnl cnl-center">
+      <span class="cnd">Overview</span>
+      <span class="cnt">Software Engineering</span>
+    </a>
+    {% endif %}
     {% if page.nav_next %}
     <a href="{{ page.nav_next.href }}" class="cnl next">
       <span class="cnd">{{ page.nav_next.direction | default: "Next" }} &rarr;</span>
