@@ -31,7 +31,7 @@ permalink: /engineering/fintech/
   }
   .domain-title {
     font-family: 'Oswald', sans-serif;
-    font-size: clamp(48px, 7vw, 84px);
+    font-size: clamp(38px, 9vw, 84px);
     font-weight: 700;
     line-height: 0.95;
     letter-spacing: -0.02em;
@@ -85,6 +85,8 @@ permalink: /engineering/fintech/
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     margin-bottom: 36px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--border-light);
@@ -212,10 +214,28 @@ permalink: /engineering/fintech/
 
   /* ─── RESPONSIVE ─── */
   @media (max-width: 900px) {
+    .domain-hero {
+      padding: 48px 0 24px;
+    }
+    .domain-lead {
+      font-size: 17px;
+    }
+    .lifecycle-section {
+      padding: 16px 0 40px;
+    }
+    .specs-section {
+      padding: 40px 0 64px;
+    }
+    .specs-header {
+      margin-bottom: 24px;
+    }
     .spec-card {
-      grid-template-columns: 1fr;
-      gap: 20px;
-      padding: 32px 24px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 24px 20px;
+    }
+    .spec-num {
+      display: none;
     }
     .spec-action {
       justify-content: flex-start;

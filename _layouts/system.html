@@ -34,10 +34,11 @@ layout: base
   }
   .system-layout {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 60px 0 100px;
   }
   .system-content {
+    min-width: 0;
     font-size: 16px;
     line-height: 1.75;
     color: var(--text-body);
@@ -125,8 +126,15 @@ layout: base
 
   @media (max-width: 768px) {
     .system-spec-wrap { padding: 0 20px; }
-    .system-hero { padding: 60px 0 40px; }
-    .system-title { font-size: clamp(36px, 10vw, 56px); }
+    .system-hero { padding: 48px 0 36px; }
+    .system-title { font-size: clamp(34px, 9.5vw, 56px); }
+    .system-subtitle { font-size: 17px; margin-bottom: 24px; }
+    .system-layout { padding: 40px 0 64px; }
+    .system-content h1 { font-size: clamp(32px, 9vw, 56px); margin-bottom: 28px; padding-bottom: 16px; }
+    .system-content h2 { font-size: 24px; margin-top: 40px; }
+    .system-content h3 { font-size: 20px; margin-top: 32px; }
+    .system-content pre { padding: 14px 16px; font-size: 12px; margin: 24px 0; }
+    .system-content blockquote { padding: 16px 18px; margin: 24px 0; }
   }
 </style>
 
@@ -168,9 +176,9 @@ layout: base
       <span class="cnt">{{ page.nav_prev.label }}</span>
     </a>
     {% endif %}
-    <a href="/engineering/fintech/" class="cnl" style="align-items: center; text-align: center;">
+    <a href="/engineering/fintech/" class="cnl cnl-center">
       <span class="cnd">Overview</span>
-      <span class="cnt" style="font-size: 20px;">Fintech</span>
+      <span class="cnt">Fintech</span>
     </a>
     {% if page.nav_next %}
     <a href="{{ page.nav_next.href }}" class="cnl next">

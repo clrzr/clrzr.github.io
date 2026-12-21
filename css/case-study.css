@@ -35,7 +35,7 @@
 }
 .cs-h1 {
   font-family: 'Oswald', sans-serif;
-  font-size: clamp(48px, 8vw, 96px);
+  font-size: clamp(34px, 8vw, 96px);
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.02em;
@@ -77,7 +77,7 @@
 /* ── NARRATIVE (two-column) ── */
 .case-body {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 64px;
   padding: 80px 0;
 }
@@ -93,6 +93,7 @@
   display: flex;
   flex-direction: column;
   gap: 48px;
+  min-width: 0;
 }
 
 /* Markdown-rendered elements inside .narrative */
@@ -287,7 +288,7 @@
 }
 .ns-body {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 56px;
 }
 .nt {
@@ -378,6 +379,13 @@
   transform: translate(-4px, -4px);
   box-shadow: 6px 6px 0 var(--border);
 }
+.cnl.cnl-center {
+  align-items: center;
+  text-align: center;
+}
+.cnl.cnl-center .cnt {
+  font-size: 20px;
+}
 .cnl.next {
   align-items: flex-end;
   text-align: right;
@@ -412,21 +420,55 @@
 
 /* ── RESPONSIVE ── */
 @media (max-width: 900px) {
+  .hero {
+    padding: 48px 0 36px;
+  }
   .case-body {
-    grid-template-columns: 1fr;
-    gap: 48px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding: 48px 0;
+  }
+  .narrative {
+    gap: 32px;
+  }
+  .narrative p {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .narrative h2:not(:first-child) {
+    margin-top: 40px;
   }
   .sidebar {
     position: static;
   }
+  .sc {
+    padding: 24px 20px;
+  }
+  .ns {
+    padding: 48px 0;
+  }
+  .ns-head {
+    margin-bottom: 32px;
+  }
   .ns-body {
-    grid-template-columns: 1fr;
-    gap: 40px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .nt {
+    font-size: 16px;
+    line-height: 1.7;
   }
   .case-nav {
     flex-direction: column;
+    margin: 48px 0;
+    padding-top: 32px;
+    gap: 16px;
   }
-  .cnl.next {
+  .cnl {
+    padding: 20px;
+  }
+  .cnl.next,
+  .cnl.cnl-center {
     align-items: flex-start;
     text-align: left;
   }
@@ -434,10 +476,15 @@
 @media (max-width: 600px) {
   .stats-row {
     flex-direction: column;
+    margin: 40px 0;
   }
   .stat {
+    padding: 24px 20px;
     border-right: none;
     border-bottom: 2px solid var(--border);
+  }
+  .stat:last-child {
+    border-bottom: none;
   }
 }
 

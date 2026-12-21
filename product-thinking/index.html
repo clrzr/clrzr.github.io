@@ -30,7 +30,7 @@ description: "Case studies in product thinking — KYC, Payments, and Fraud Risk
   }
   .page-title {
     font-family: 'Oswald', sans-serif;
-    font-size: clamp(64px, 10vw, 120px);
+    font-size: clamp(40px, 10vw, 120px);
     font-weight: 700;
     line-height: 0.9;
     letter-spacing: -0.02em;
@@ -123,10 +123,19 @@ description: "Case studies in product thinking — KYC, Payments, and Fraud Risk
   }
 
   @media (max-width: 768px) {
+    .hero-simple {
+      padding: 48px 0 40px;
+    }
+    .header-sub {
+      font-size: 17px;
+    }
+    .studies-list {
+      padding: 48px 0 64px;
+    }
     .study-card {
-      grid-template-columns: 1fr;
-      gap: 24px;
-      padding: 32px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 24px 20px;
     }
     .study-num { display: none; }
     .study-link { align-self: flex-start; }

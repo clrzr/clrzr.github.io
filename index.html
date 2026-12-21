@@ -20,7 +20,7 @@ description: "I like making things and then making them work well."
   }
   .about-title {
     font-family: 'Oswald', sans-serif;
-    font-size: clamp(56px, 9vw, 96px);
+    font-size: clamp(40px, 10vw, 96px);
     font-weight: 700;
     line-height: 0.95;
     letter-spacing: -0.02em;
@@ -55,6 +55,7 @@ description: "I like making things and then making them work well."
 
   .contact-links {
     display: flex;
+    flex-wrap: wrap;
     gap: 16px;
     margin-top: 28px;
     font-family: 'DM Mono', monospace;
@@ -81,6 +82,8 @@ description: "I like making things and then making them work well."
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     margin-bottom: 40px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--border-light);
@@ -210,12 +213,15 @@ description: "I like making things and then making them work well."
   /* ─── RESPONSIVE ─── */
   @media (max-width: 768px) {
     .about-wrap { padding: 0 20px; }
-    .about-hero { grid-template-columns: 1fr; gap: 32px; padding: 50px 0 40px; }
-    .about-portrait { max-width: 240px; }
+    .about-hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px 0 40px; }
+    .about-lead { font-size: 17px; }
+    .about-portrait { width: 100%; max-width: 240px; }
+    .work-section { padding: 48px 0 64px; }
+    .section-header { margin-bottom: 28px; }
     .work-card {
-      grid-template-columns: 1fr;
-      gap: 20px;
-      padding: 32px 24px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 24px 20px;
     }
     .card-num { display: none; }
     .action-btn { align-self: flex-start; }
