@@ -48,6 +48,12 @@ Gemfile         ← Ruby dependencies
 
 ---
 
+## Glossary
+
+Glossary entries live in `_data/glossary.yml`. Each entry includes a short definition and a longer explanation; the shared page layout uses this data to add accessible hover, focus, and click popovers to matching terms across site copy. The searchable glossary is available at `/glossary/`.
+
+---
+
 ## Deployment
 
 Push to `main`. GitHub Pages detects `_config.yml`, runs Jekyll, and deploys automatically.

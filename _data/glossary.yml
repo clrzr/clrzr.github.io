@@ -1,0 +1,279 @@
+- term: API
+  slug: api
+  aliases: [APIs, application programming interface]
+  category: Software architecture
+  definition: A defined way for software systems to request data or actions from one another.
+  explanation: An API sets the available operations and the shape of the requests and responses. A payment API, for example, can let an application create a payment without needing to know how the provider moves money behind the scenes.
+
+- term: Asynchronous processing
+  slug: asynchronous-processing
+  aliases: [asynchronous, async processing]
+  category: Software architecture
+  definition: Work that continues independently instead of making the requester wait for every step to finish.
+  explanation: A service can accept a request, return a response, and complete slower work in the background. This is useful for payment checks and notifications, but the system must still report progress and handle failures reliably.
+
+- term: Atomic transaction
+  slug: atomic-transaction
+  aliases: [atomic transactions]
+  category: Software architecture
+  definition: A group of operations that either all take effect or none of them do.
+  explanation: Atomicity prevents a system from recording only part of a change. For example, debiting one account and crediting another should be treated as one indivisible operation.
+
+- term: Cache
+  slug: cache
+  aliases: [caches, cached]
+  category: Software architecture
+  definition: A temporary store of recently used or precomputed information.
+  explanation: A cache can make repeated reads faster and reduce work on slower systems. Cached information may be out of date, so important decisions still need clear rules for freshness and revalidation.
+
+- term: Chargeback
+  slug: chargeback
+  aliases: [chargebacks]
+  category: Payments
+  definition: A card-payment dispute in which the card issuer may reverse a payment after a customer reports a problem.
+  explanation: Chargebacks create a formal process for presenting evidence and deciding who bears the loss. They are different from ordinary refunds, which are initiated by the merchant.
+
+- term: Clearing account
+  slug: clearing-account
+  aliases: [clearing accounts]
+  category: Financial systems
+  definition: An account used to temporarily hold or route funds between steps in a financial process.
+  explanation: A clearing account records money that has been committed but has not reached its final destination. Keeping this stage explicit makes it easier to track pending transfers, settle successful ones, and reverse failed ones.
+
+- term: Double-entry accounting
+  slug: double-entry-accounting
+  aliases: [double-entry, double entry]
+  category: Financial systems
+  definition: An accounting method that records each financial movement in at least two accounts, with debits and credits kept in balance.
+  explanation: The paired entries preserve where value came from and where it went. If one side is missing or the entries do not balance, the record exposes an inconsistency instead of silently changing a balance.
+
+- term: Failover
+  slug: failover
+  aliases: [failovers]
+  category: Reliability
+  definition: Switching to a backup component or provider when the primary one is unavailable.
+  explanation: Failover can keep a service running through an outage, but it needs safeguards such as health checks and clear recovery rules. Otherwise, a backup can repeat an operation or disagree with the primary system.
+
+- term: General ledger
+  slug: general-ledger
+  aliases: [general ledgers]
+  category: Financial systems
+  definition: The formal accounting record that organizes an organization's financial activity into accounts.
+  explanation: A general ledger supports financial statements and statutory reporting. It may consume events from an operational ledger, while applying the accounting classifications and reporting rules required by the organization.
+
+- term: Idempotency
+  slug: idempotency
+  aliases: [idempotent]
+  category: Payments
+  definition: A property that makes repeating the same request produce the same result rather than duplicate its effect.
+  explanation: Networks can fail after a server has completed work but before the response reaches the caller. An idempotency key lets the caller retry safely, so a payment is not made twice.
+
+- term: Infrastructure as code
+  slug: infrastructure-as-code
+  aliases: [IaC]
+  category: Reliability
+  definition: Managing servers, networks, and other infrastructure through versioned configuration files.
+  explanation: Describing infrastructure as code makes deployments repeatable, reviewable, and easier to recover. Changes can be tested and tracked much like changes to an application.
+
+- term: KYC
+  slug: kyc
+  aliases: [know your customer]
+  category: Payments
+  definition: "Know Your Customer: checks used to verify a customer's identity and assess whether an account can be opened or used."
+  explanation: KYC processes may combine identity documents, data sources, and human review. They help financial services meet legal obligations while requiring careful protection of sensitive personal information.
+
+- term: Ledger
+  slug: ledger
+  aliases: [ledgers, ledger engine]
+  category: Financial systems
+  definition: A durable record of financial events used to determine ownership and movement of money.
+  explanation: A ledger records changes rather than treating a balance as an arbitrary number. The balance can then be derived from the history, which supports auditability, recovery, and consistent reporting.
+
+- term: Microservice
+  slug: microservice
+  aliases: [microservices]
+  category: Software architecture
+  definition: A small, independently deployable service responsible for a focused part of a larger system.
+  explanation: Separate services can be developed and scaled independently, but they also introduce network boundaries, data ownership questions, and failure modes that a single application may not have.
+
+- term: Outbox pattern
+  slug: outbox-pattern
+  aliases: [transactional outbox]
+  category: Software architecture
+  definition: A way to save an event alongside a database change, then publish it reliably afterward.
+  explanation: The event is written in the same database transaction as the business change. A separate worker publishes it later, avoiding the gap where data is saved but a notification is lost or sent for a change that never committed.
+
+- term: Payment intent
+  slug: payment-intent
+  aliases: [payment intents, intent]
+  category: Payments
+  definition: A durable record of what payment was requested, kept separate from the act of moving the money.
+  explanation: An intent can capture and verify the destination before an amount is committed. A stable identifier then connects authorization, execution, retries, and the final outcome.
+
+- term: Payment rail
+  slug: payment-rail
+  aliases: [payment rails, rail]
+  category: Payments
+  definition: The network or mechanism that moves money between financial institutions or accounts.
+  explanation: Cards, bank transfers, and international networks have different rules, timing, and failure responses. A payment system can use a common internal process while adapting to each rail at its boundary.
+
+- term: PCI DSS
+  slug: pci-dss
+  aliases: [Payment Card Industry Data Security Standard]
+  category: Payments
+  definition: A security standard for organizations that store, process, or transmit payment card data.
+  explanation: PCI DSS defines controls for protecting cardholder information. Reducing the amount of card data a system handles can reduce both its exposure and the scope of its compliance work.
+
+- term: Pooled account
+  slug: pooled-account
+  aliases: [pooled accounts]
+  category: Financial systems
+  definition: A bank account that holds funds belonging to multiple customers, with each customer's share tracked separately in software.
+  explanation: Pooling can simplify banking operations, but the software ledger must accurately represent each customer's ownership and reconcile those records against the real account.
+
+- term: QR code
+  slug: qr-code
+  aliases: [QR codes, QR]
+  category: Payments
+  definition: A machine-readable square barcode that can encode information such as a payment destination.
+  explanation: A payment QR code can help a user identify a recipient without typing account details. The application should resolve and show the recipient before asking the user to confirm the amount.
+
+- term: Rate limiting
+  slug: rate-limiting
+  aliases: [rate limit, rate limits]
+  category: Reliability
+  definition: Restricting how many requests a user or system can make within a period of time.
+  explanation: Rate limits protect shared services from overload and can reduce abuse. Limits need to account for legitimate traffic patterns and provide a clear response when a caller must slow down.
+
+- term: Reconciliation
+  slug: reconciliation
+  aliases: [reconcile, reconciled]
+  category: Financial systems
+  definition: Comparing records from different systems to find and resolve discrepancies.
+  explanation: Reconciliation can compare an internal ledger with bank or payment-provider statements. It helps identify missing, delayed, duplicated, or incorrectly recorded activity.
+
+- term: Settlement
+  slug: settlement
+  aliases: [settle, settled]
+  category: Payments
+  definition: The process that completes a financial transaction by transferring or finalizing the funds owed.
+  explanation: A payment can be authorized before it is settled. The distinction matters because a successful authorization does not always mean the receiving account has been credited or the funds are final.
+
+- term: State machine
+  slug: state-machine
+  aliases: [state machines]
+  category: Software architecture
+  definition: A model that defines the states an object can be in and which transitions between states are allowed.
+  explanation: Payment lifecycles often include states such as initialized, executing, settled, and failed. Explicit transition rules help prevent invalid operations, such as executing the same payment twice.
+
+- term: SWIFT
+  slug: swift
+  aliases: [Society for Worldwide Interbank Financial Telecommunication]
+  category: Payments
+  definition: A global network used by financial institutions to exchange standardized financial messages.
+  explanation: SWIFT messages help banks coordinate cross-border payments, but SWIFT itself is not the money-transfer rail. The funds move through correspondent banking relationships and settlement systems.
+
+- term: Webhook
+  slug: webhook
+  aliases: [webhooks]
+  category: Software architecture
+  definition: An HTTP message one system sends to another when an event occurs.
+  explanation: A payment provider may send a webhook to report that a transfer succeeded or failed. Webhooks can be delayed or delivered more than once, so receivers should verify them and process them idempotently.
+
+- term: Authentication
+  slug: authentication
+  aliases: [authenticate, authenticated]
+  category: Security
+  definition: The process of checking that a person, device, or service is who or what it claims to be.
+  explanation: Passwords, one-time codes, and biometric checks are common authentication methods. Authentication establishes identity; it is separate from authorization, which decides what that identity is allowed to do.
+
+- term: Authorization
+  slug: authorization
+  aliases: [authorize, authorized]
+  category: Security
+  definition: The decision about whether an authenticated person or system is allowed to perform a particular action.
+  explanation: A payment can require authorization after the customer is identified and the request has passed its business rules. Good authorization checks are explicit about the action, amount, and account involved.
+
+- term: Balance
+  slug: balance
+  aliases: [balances]
+  category: Financial systems
+  definition: The amount of money currently recorded as belonging to an account.
+  explanation: In a reliable ledger, a balance is derived from recorded transactions rather than edited as an isolated number. This makes its calculation traceable and helps detect inconsistent records.
+
+- term: Device binding
+  slug: device-binding
+  aliases: [device binding]
+  category: Security
+  definition: Associating an account or identity with a specific trusted device.
+  explanation: Device binding can reduce the risk of account takeover by requiring activity to come from an enrolled device. Enrollment, replacement, and recovery need careful controls so legitimate users are not locked out.
+
+- term: Hold
+  slug: hold
+  aliases: [holds, held funds]
+  category: Financial systems
+  definition: Funds reserved for a pending operation but not yet finally transferred to their destination.
+  explanation: A hold separates commitment from settlement. If the operation succeeds, the held funds can be settled; if it fails, they can be released or reversed according to the ledger's rules.
+
+- term: Immutable record
+  slug: immutable-record
+  aliases: [immutable records, immutable]
+  category: Financial systems
+  definition: A record that is not silently changed or deleted after it has been created.
+  explanation: Corrections are made by adding a new, traceable record rather than rewriting history. This preserves an audit trail and makes it possible to explain how the current state was reached.
+
+- term: Intent line
+  slug: intent-line
+  aliases: [intent lines]
+  category: Payments
+  definition: A specific, addressable part of a payment instruction that can be tracked and settled independently.
+  explanation: Breaking an intent into lines can represent multiple destinations or purposes within one request. Stable line identifiers make partial settlement and recovery more precise.
+
+- term: Multi-currency
+  slug: multi-currency
+  aliases: [multi currency, multiple currencies]
+  category: Financial systems
+  definition: A system's ability to represent and process money in more than one currency.
+  explanation: Amounts in different currencies cannot be added or compared as if they were the same unit. A financial system must preserve the currency with each amount and make any conversion explicit.
+
+- term: Payment processor
+  slug: payment-processor
+  aliases: [payment processors, processor]
+  category: Payments
+  definition: A service that connects a business to payment networks and helps process transactions.
+  explanation: A processor can handle steps such as submitting a card payment and reporting its outcome. It is an external boundary; the business still needs its own records, retry rules, and handling for delayed or failed responses.
+
+- term: Reversal
+  slug: reversal
+  aliases: [reversals, reverse a transaction]
+  category: Payments
+  definition: A new financial operation that undoes the effect of an earlier operation.
+  explanation: A reversal preserves the original transaction and records the correction as a separate event. This is different from deleting or rewriting the original record.
+
+- term: Risk engine
+  slug: risk-engine
+  aliases: [risk engines]
+  category: Payments
+  definition: A system that evaluates activity for signs of fraud, abuse, or other unwanted outcomes.
+  explanation: A risk engine can combine signals such as transaction history, device information, and unusual behavior. Its results support a decision, but thresholds and review paths need to account for uncertainty and false alarms.
+
+- term: Tenant
+  slug: tenant
+  aliases: [tenants, multi-tenant]
+  category: Software architecture
+  definition: An organization or customer whose data and activity are managed within a shared software platform.
+  explanation: Multi-tenant systems share infrastructure between customers while keeping each tenant's records and permissions separate. The boundary must be enforced consistently across reads, writes, and background work.
+
+- term: Transaction
+  slug: transaction
+  aliases: [transactions]
+  category: Financial systems
+  definition: A recorded financial operation that changes the amounts or ownership associated with accounts.
+  explanation: A transaction is the event that actually happened, distinct from an intent that describes what someone asked to happen. A reliable record includes enough detail to trace, balance, and reconcile the movement.
+
+- term: Velocity limit
+  slug: velocity-limit
+  aliases: [velocity limits, velocity check]
+  category: Payments
+  definition: A rule that limits how much or how often an account can transact during a defined time period.
+  explanation: Velocity limits can reduce fraud and enforce spending controls, such as a maximum daily amount or number of transfers. The time window and treatment of pending transactions should be consistent.
