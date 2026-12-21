@@ -17,14 +17,16 @@ nav_prev:
   label: "Software Engineering"
 ---
 
-## 1. The Problem: Fragmented Writes, Unified Reads
+## 1. The Stakes: Why Transaction History Lies
 
-In a multi-module business backend (sales, expenses, inventory, loans, payroll, assets, owner drawings), two classic read-path architectures fail:
+When a business owner opens their money history, they are asking a simple question: *what came in, what went out, and what do I actually owe or own?*
 
-1. **Cash-Line Spine (`WHERE account_code = 'cash'`):** Misses credit transactions—receivables and payables—where an obligation was created with no immediate cash movement.
-2. **Document-Centric Spine (querying `incomes` and `expenses` tables directly):** Misses financial events that bypass those tables entirely—loans, payroll runs, tax remittances, asset purchases, and owner capital movements.
+Two common ways of building that view silently lie to the owner:
 
-At the same time, the write path suffers from **pattern-selection coupling** when domain services call accounting helpers directly (`JournalForCreditSale` vs. `JournalForImmediateSale` vs. `JournalForPartialSale`). Across 11 services and 3+ patterns each, services end up maintaining dozens of accounting routing decisions that belong in the accounting layer.
+1. **Querying only cash movements (`WHERE account_code = 'cash'`):** Credit sales and unpaid bills disappear. The owner thinks they made less—or owe nothing—until a supplier comes to collect.
+2. **Querying only sales and expense tables:** Loans, payroll runs, tax remittances, asset purchases, and owner withdrawals vanish from the list. Worse, if you try to combine invoices and cash payments naively, **collecting a credit invoice gets counted twice**—once when the invoice was issued and again when the cash arrived.
+
+At the same time, if every service writes its own accounting logic (`JournalForCreditSale` vs. `JournalForImmediateSale`), a bug or missed step in one handler can save an expense or sale **without** its matching accounting entry—leaving the books out of balance with the business.
 
 ---
 

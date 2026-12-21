@@ -16,9 +16,9 @@ nav_prev:
   label: "Software Engineering"
 ---
 
-## 1. The Point
+## 1. The Stakes
 
-Kuddle started with an offline-first architecture: an IndexedDB storage layer with `SyncQueue` and `CommitQueue` draining mutations in the background when `navigator.onLine` returned.
+The system started with an offline-first architecture: an IndexedDB storage layer with `SyncQueue` and `CommitQueue` draining mutations in the background when `navigator.onLine` returned.
 
 We ripped it out and replaced it with **Direct Online Commits** (`SyncProvider`) paired with a **real-time workspace event stream** over Redis Pub/Sub and Server-Sent Events (SSE).
 
@@ -66,4 +66,4 @@ sequenceDiagram
 ```
 
 1. **Non-blocking, honest UI:** `SyncProvider` assigns an idempotency key and calls the Next.js BFF Server Action (`withResult`) asynchronously without freezing the UI—and returns explicit server success or failure immediately.
-2. **Multiplayer screen sync:** Every committed write broadcasts an event to `kuddle:workspace_events:<workspaceId>` over Redis Pub/Sub. Connected clients listen via `useWorkspaceEventStream` and `WORKSPACE_STATE_SYNC_MAP`, updating tables, gauges, and dashboards on the owner's screen as activity happens.
+2. **Multiplayer screen sync:** Every committed write broadcasts an event to `workspace_events:<workspaceId>` over Redis Pub/Sub. Connected clients listen via `useWorkspaceEventStream` and `WORKSPACE_STATE_SYNC_MAP`, updating tables, gauges, and dashboards on the owner's screen as activity happens.

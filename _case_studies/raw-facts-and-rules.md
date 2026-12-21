@@ -16,13 +16,17 @@ nav_prev:
   label: "Software Engineering"
 ---
 
-## 1. The Point
+## 1. The Stakes
 
-Even though Kuddle launched onboarding in only one country (Nigeria), Product wanted it to be **country-agnostic from day one**.
+Every country handles money and tax differently.
 
-Usually, teams bake country assumptions straight into their database schema—currency divisors (`/ 100`), tax rate enums, or country-specific columns. Instead, Engineering split the system in two:
+Some currencies split into 100 minor units—Naira and kobo, Dollars and cents. Others have no minor units at all (like the Rwandan Franc, where `divisor = 1`). Tax treatments, exemptions, depreciation schedules, and filing deadlines also change at every border.
 
-- **PostgreSQL stores raw facts** (what the user did, integer minor-unit amounts, opaque `supply_code` strings with zero database `CHECK` constraints or lookup tables).
+If a system is meant to be **country-agnostic**, baking currency divisors (`/ 100`), tax rate enums, or country-specific columns into the database schema is a trap: the moment you expand to a second country, stored numbers silently miscalculate or corrupt.
+
+Instead, the architecture splits the problem in two:
+
+- **PostgreSQL stores raw facts** (what happened, integer minor-unit amounts, opaque `supply_code` strings with zero database `CHECK` constraints or lookup tables).
 - **Go code stores the rules** (`rules/jurisdictions/<code>.go`), which give financial meaning to those raw facts—currency formatting, VAT/GST treatment, depreciation schedules, tax deadlines, and notifications.
 
 What the user sees is always **raw data + rules**.
