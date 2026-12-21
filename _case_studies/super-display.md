@@ -3,8 +3,8 @@ layout: system
 title: "Super Display"
 headline: "Super Display"
 subtitle: "Three mechanical redesigns—from iron to modular aluminum—under changing site constraints, local fabrication limits, and an inter-state transport budget."
-eyebrow: "Hardware Engineering · Mechanical Design"
-permalink: /engineering/hardware/mechanical-design/super-display/
+eyebrow: "Mechanical Design"
+permalink: /engineering/mechanical-design/super-display/
 pills:
   - label: "Mechanical Design"
     live: true
@@ -13,7 +13,7 @@ pills:
   - label: "Modular Enclosure"
   - label: "Open Source"
 nav_prev:
-  href: "/engineering/hardware/mechanical-design/"
+  href: "/engineering/mechanical-design/"
   label: "Mechanical Design"
 ---
 

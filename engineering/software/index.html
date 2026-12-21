@@ -1,32 +1,26 @@
 ---
 layout: base
-title: "Software Engineering — Systems & Architecture"
-description: "Software engineering domains covering fintech infrastructure, distributed systems, and reliable backend architecture."
+title: "Software Engineering"
+description: "Backend systems for double-entry ledgers, payment pipelines, risk engines, and device identity."
 permalink: /engineering/software/
 ---
 
 <style>
-  .eng-wrap {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 0 40px;
+  .domain-hero {
+    padding: 80px 0 32px;
   }
-  .eng-hero {
-    padding: 90px 0 60px;
-    border-bottom: 2px solid var(--border);
-  }
-  .eng-eyebrow {
+  .domain-eyebrow {
     display: flex;
     align-items: center;
     gap: 16px;
     margin-bottom: 20px;
   }
-  .eng-eyebrow-line {
+  .domain-eyebrow-line {
     width: 36px;
     height: 2px;
     background: var(--accent);
   }
-  .eng-eyebrow-text {
+  .domain-eyebrow-text {
     font-family: 'DM Mono', monospace;
     font-size: 11px;
     letter-spacing: 0.2em;
@@ -34,48 +28,50 @@ permalink: /engineering/software/
     color: var(--accent);
     font-weight: 500;
   }
-  .eng-title {
+  .domain-title {
     font-family: 'Oswald', sans-serif;
-    font-size: clamp(36px, 9vw, 84px);
+    font-size: clamp(38px, 9vw, 84px);
     font-weight: 700;
     line-height: 0.95;
     letter-spacing: -0.02em;
     text-transform: uppercase;
     color: var(--text);
-    margin: 0 0 24px;
+    margin: 0 0 20px;
   }
-  .eng-lead {
+  .domain-lead {
     font-size: 19px;
     line-height: 1.6;
     color: var(--text-body);
     font-weight: 500;
-    max-width: 760px;
+    max-width: 780px;
     margin: 0;
     text-wrap: pretty;
   }
 
-  .domains-section {
-    padding: 70px 0 100px;
+  .specs-section {
+    padding: 48px 0 100px;
+    border-top: 2px solid var(--border);
   }
-  .section-header {
+  .specs-header {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 8px 16px;
-    margin-bottom: 40px;
+    margin-bottom: 36px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--border-light);
   }
-  .section-title {
+  .specs-title {
     font-family: 'Oswald', sans-serif;
-    font-size: clamp(28px, 4vw, 36px);
+    font-size: clamp(24px, 3vw, 32px);
     font-weight: 700;
     text-transform: uppercase;
     color: var(--text);
     letter-spacing: -0.01em;
+    margin: 0;
   }
-  .section-tag {
+  .specs-tag {
     font-family: 'DM Mono', monospace;
     font-size: 11px;
     letter-spacing: 0.15em;
@@ -83,64 +79,64 @@ permalink: /engineering/software/
     color: var(--text-muted);
   }
 
-  .domain-list {
+  .specs-list {
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 24px;
   }
-  .domain-card {
+  .spec-card {
     display: grid;
-    grid-template-columns: 80px 1fr auto;
-    gap: 40px;
+    grid-template-columns: 70px 1fr auto;
+    gap: 36px;
     align-items: center;
-    padding: 40px 36px;
+    padding: 36px 32px;
     background: var(--bg-raised);
     border: 2px solid var(--border);
     text-decoration: none;
     color: inherit;
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .domain-card:hover {
+  .spec-card:hover {
     transform: translate(-4px, -4px);
     box-shadow: 8px 8px 0 var(--accent);
   }
-  .card-num {
+  .spec-num {
     font-family: 'Oswald', sans-serif;
-    font-size: clamp(40px, 5vw, 56px);
+    font-size: clamp(36px, 4vw, 48px);
     font-weight: 700;
     color: var(--border-light);
     line-height: 1;
     transition: color 0.2s;
   }
-  .domain-card:hover .card-num {
+  .spec-card:hover .spec-num {
     color: var(--accent);
   }
-  .card-main {
+  .spec-main {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
-  .card-title {
+  .spec-heading {
     font-family: 'Oswald', sans-serif;
-    font-size: clamp(24px, 3.5vw, 36px);
+    font-size: clamp(22px, 3vw, 28px);
     font-weight: 700;
     text-transform: uppercase;
-    line-height: 1.05;
+    line-height: 1.1;
     letter-spacing: -0.01em;
     color: var(--text);
     transition: color 0.2s;
   }
-  .domain-card:hover .card-title {
+  .spec-card:hover .spec-heading {
     color: var(--accent);
   }
-  .card-desc {
-    font-size: 15px;
+  .spec-desc {
+    font-size: 14px;
     line-height: 1.6;
     color: var(--text-body);
     max-width: 680px;
     text-wrap: pretty;
   }
-  .card-pills {
+  .spec-pills {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
@@ -157,7 +153,8 @@ permalink: /engineering/software/
     background: var(--bg);
     font-weight: 500;
   }
-  .card-action {
+
+  .spec-action {
     display: flex;
     align-items: center;
   }
@@ -174,76 +171,133 @@ permalink: /engineering/software/
     white-space: nowrap;
     transition: background 0.2s;
   }
-  .domain-card:hover .action-btn {
+  .spec-card:hover .action-btn {
     background: var(--accent);
   }
 
   @media (max-width: 900px) {
-    .eng-wrap {
-      padding: 0 20px;
+    .domain-hero {
+      padding: 48px 0 24px;
     }
-    .eng-hero {
-      padding: 48px 0 40px;
-    }
-    .eng-lead {
+    .domain-lead {
       font-size: 17px;
     }
-    .domains-section {
-      padding: 48px 0 64px;
+    .specs-section {
+      padding: 40px 0 64px;
     }
-    .section-header {
-      margin-bottom: 28px;
+    .specs-header {
+      margin-bottom: 24px;
     }
-    .domain-card {
+    .spec-card {
       grid-template-columns: minmax(0, 1fr);
       gap: 16px;
       padding: 24px 20px;
     }
-    .card-num {
+    .spec-num {
       display: none;
     }
-    .card-action {
+    .spec-action {
       justify-content: flex-start;
     }
   }
 </style>
 
-<div class="eng-wrap">
-  <header class="eng-hero">
-    <div class="eng-eyebrow">
-      <span class="eng-eyebrow-line" aria-hidden="true"></span>
-      <span class="eng-eyebrow-text"><a href="/engineering/" style="color: inherit; text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px;">Engineering</a> / Software Engineering</span>
+<div class="wrap">
+  <header class="domain-hero">
+    <div class="domain-eyebrow">
+      <span class="domain-eyebrow-line" aria-hidden="true"></span>
+      <span class="domain-eyebrow-text"><a href="/engineering/" style="color: inherit; text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px;">Engineering</a> / Software Engineering</span>
     </div>
-    <h1 class="eng-title">Software Engineering</h1>
-    <p class="eng-lead">
+    <h1 class="domain-title">Software Engineering</h1>
+    <p class="domain-lead">
       Backend systems and tools I've built to handle money, risk, and user accounts cleanly.
     </p>
   </header>
 
-  <section class="domains-section">
-    <div class="section-header">
-      <h2 class="section-title">Domains</h2>
-      <span class="section-tag">Specifications &middot; Architecture</span>
+  <section class="specs-section">
+    <div class="specs-header">
+      <h2 class="specs-title">Systems</h2>
+      <span class="specs-tag">4 Specifications</span>
     </div>
 
-    <div class="domain-list">
-      <!-- 01: Fintech -->
-      <a href="/engineering/fintech/" class="domain-card">
-        <span class="card-num">01</span>
-        <div class="card-main">
-          <h3 class="card-title">Fintech</h3>
-          <p class="card-desc">
-            Four specs covering how balances are tracked, payments are sent, fraud is checked, and devices stay verified.
+    <div class="specs-list">
+      <!-- 01: A Ledger's Core Model -->
+      <a href="/engineering/fintech/ledger/" class="spec-card">
+        <span class="spec-num">01</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">A Ledger's Core Model</h3>
+          <p class="spec-desc">
+            Tracks who owns money and how it moves across pooled accounts, keeps balances correct, holds funds during payment, and recovers reliably after failures.
           </p>
-          <div class="card-pills">
-            <span class="pill">01 Ledger Core</span>
-            <span class="pill">02 Payment Intent</span>
-            <span class="pill">03 Risk Engine</span>
-            <span class="pill">04 Device Identity</span>
+          <div class="spec-pills">
+            <span class="pill">Fintech</span>
+            <span class="pill">Double-Entry Balancing</span>
+            <span class="pill">Hold &amp; Settle</span>
+            <span class="pill">Universal Clearing</span>
           </div>
         </div>
-        <div class="card-action">
-          <span class="action-btn">Explore &rarr;</span>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 02: Payment Intent Architecture -->
+      <a href="/engineering/fintech/payments/" class="spec-card">
+        <span class="spec-num">02</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">Payment Intent Architecture</h3>
+          <p class="spec-desc">
+            Separates choosing a recipient from sending payment. It verifies the recipient first, runs checks while the user enters the amount, and prevents duplicate payments.
+          </p>
+          <div class="spec-pills">
+            <span class="pill">Fintech</span>
+            <span class="pill">Intent Separation</span>
+            <span class="pill">Parallel Validation</span>
+            <span class="pill">No Duplicate Payments</span>
+          </div>
+        </div>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 03: Continuous Signal Risk Engine -->
+      <a href="/engineering/fintech/fraud/" class="spec-card">
+        <span class="spec-num">03</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">Continuous Signal Risk Engine</h3>
+          <p class="spec-desc">
+            Checks fraud risk without making users wait. It collects activity in the background, spots impossible travel, and prepares a risk answer before payment confirmation.
+          </p>
+          <div class="spec-pills">
+            <span class="pill">Fintech</span>
+            <span class="pill">Asynchronous Pipeline</span>
+            <span class="pill">Kinematic Velocity</span>
+            <span class="pill">Memory Cache</span>
+          </div>
+        </div>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
+        </div>
+      </a>
+
+      <!-- 04: Device Boundary & Identity Engine -->
+      <a href="/engineering/fintech/kyc/" class="spec-card">
+        <span class="spec-num">04</span>
+        <div class="spec-main">
+          <h3 class="spec-heading">Device Boundary &amp; Identity Engine</h3>
+          <p class="spec-desc">
+            Keeps onboarding working when identity providers fail. It can try another provider, protect personal data, and stop old or lost devices from staying signed in.
+          </p>
+          <div class="spec-pills">
+            <span class="pill">Fintech</span>
+            <span class="pill">Single-Device Boundary</span>
+            <span class="pill">Decoupled Verification</span>
+            <span class="pill">Active Session Revocation</span>
+          </div>
+        </div>
+        <div class="spec-action">
+          <span class="action-btn">Read &rarr;</span>
         </div>
       </a>
     </div>
