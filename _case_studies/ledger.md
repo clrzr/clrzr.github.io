@@ -207,10 +207,10 @@ An Account represents available monetary value.
 
 ### 2.2 Built-in Clearing Accounts: HOLD and WORLD
 
-Every Ledger automatically initializes with two built-in clearing accounts upon creation:
+Every currency scope in the ledger initializes with two built-in clearing accounts:
 
-1. **`HOLD`**: An internal clearing account. The ledger uses it to stage committed money until settlement or reversal. It is not a customer wallet, and customers do not see it.
-2. **`WORLD`**: The bridge between internal ledger accounting and external banking rails. It represents the external financial universe.
+1. **`HOLD`**: An internal clearing account (scoped per currency, e.g. `HOLD_NGN`, `HOLD_EUR`). The ledger uses it to stage committed money until settlement or reversal. It is not a customer wallet, and customers do not see it.
+2. **`WORLD`**: The bridge between internal ledger accounting and external banking rails (scoped per currency, e.g. `WORLD_NGN`, `WORLD_EUR`). It represents the external financial universe for that currency.
 
 ### 2.3 Overdraft Limits & Unbounded Accounts
 
@@ -339,19 +339,21 @@ flowchart TD
 
 Customer and revenue accounts stay strictly bounded by their configured balances and limits, while the `WORLD` account absorbs external inflows and outflows.
 
-### 3.4 Cross-Currency Transactions
+### 3.4 Multi-Currency Accounting and Cross-Currency (FX) Legs
 
-A Transaction's source and destination accounts are not required to share a currency.
+Every individual Transaction is strictly **same-currency**: its source account, destination account, and `HOLD` clearing account all share one ISO 4217 currency. This guarantees that `LHS + RHS = 0` holds strictly for every Transaction, `HOLD` always closes to `0`, and each currency's trial balance sums to `0` independently.
 
-When currencies differ, the amount leaving the source and the amount arriving at the destination are denominated in their respective minor units:
+Cross-currency movements (FX) are therefore never represented as a single unbalanced `NGN → EUR` Transaction. Instead, an FX conversion is modeled as **paired same-currency legs** bridged by **FX Liquidity / Clearing accounts** (one in each currency):
 
 ```text
-Transaction: Source Account (NGN) → Destination Account (EUR)
-Source: -200,000 (NGN minor units: 200,000 kobo = ₦2,000)
-Destination: +430 (EUR minor units: 430 cents = €4.30)
+NGN Leg (balances to 0 in NGN):
+  user_ngn (-185,000 kobo) → HOLD_NGN → fx_liquidity_ngn (+185,000 kobo)
+
+EUR Leg (balances to 0 in EUR):
+  fx_liquidity_eur (-400 cents) → HOLD_EUR → WORLD_EUR (+400 cents)
 ```
 
-The Transaction remains a single, atomic, balanced movement. The ledger does not perform floating-point exchange rate calculations; the amounts for both legs are fixed by the instruction that generated the Transaction.
+Because each leg is single-currency, the ledger never mixes minor units across currencies and never performs floating-point exchange rate calculations; the exact amounts for both legs are fixed upstream by the instruction that generated them.
 
 ### 3.5 Atomicity and Database Transactions
 
@@ -428,9 +430,9 @@ Every Intent Line must specify four core fields alongside its identifier, all in
 
 The full set of Intent Lines is fixed at creation and immutable. Nothing about what the money does is decided after creation; only when each declared leg executes is flexible.
 
-### 4.3 Currency Evaluation (Handling Multi-Currency)
+### 4.3 Currency Evaluation (Per-Line Invariant)
 
-The ledger does not handle exchange rates; it performs **currency evaluation**.
+The ledger does not handle exchange rates; it enforces **per-line currency consistency**.
 
 The ledger maintains no exchange rate tables and contains no dynamic conversion engine. When an Intent Line is evaluated, the ledger checks:
 
@@ -443,29 +445,35 @@ flowchart TD
     MatchCheck -- "YES" --> Valid["Validation PASSES"]
     MatchCheck -- "NO" --> Reject["Reject: 422 Unprocessable Entity"]
 
-    Check -- "NO" --> DiffCurr["Allow source_amount != destination_amount"]
-    DiffCurr --> RateAudit["Validation PASSES\n(Effective rate preserved in transaction)"]
+    Check -- "NO" --> RejectCurr["Reject: 422 Unprocessable Entity\n(FX must use paired same-currency legs)"]
 ```
 
-1. **Same-Currency Evaluation:**
-   - Are `source_account` and `destination_account` denominated in the same currency?
-   - **If YES**: `source_amount` and `destination_amount` **must be identical** (`source_amount == destination_amount`). If they differ, the ledger rejects the request with `422 Unprocessable Entity`.
-2. **Different-Currency Evaluation:**
-   - **If NO**: The ledger permits `source_amount` and `destination_amount` to differ.
+1. **Same-Currency Enforcement:**
+   - `source_account` and `destination_account` **must** share the same currency, and `source_amount == destination_amount` **must** hold.
+   - If currencies differ on a single line or amounts do not match, the ledger rejects the request with `422 Unprocessable Entity`.
+2. **Cross-Currency Composition:**
+   - Cross-currency operations are decomposed upstream into **paired same-currency Intent Lines** bridged by FX Liquidity accounts (`fx_liquidity_<ccy>`), keeping every Transaction balanced to `0` and every `HOLD_<ccy>` closing to `0`.
 
 #### Modeling a Real-World Cross-Border Product
 
-Consider a cross-border remittance service where customer `user_ngn` pays ₦2,000 (200,000 kobo NGN) to send Euros to a recipient outside the ledger on European payment rails, while the platform works with an external FX liquidity partner:
+Consider a cross-border remittance service where customer `user_ngn` pays ₦2,000 (200,000 kobo NGN) to send €4.00 (`400` cents EUR) to a recipient outside the ledger on European payment rails, while the platform settles with an FX liquidity partner:
 
 ```json
 {
   "description": "Cross-border remittance to external EUR recipient",
   "lines": [
     {
-      "line_id": "li_remit_eur",
+      "line_id": "li_fx_in_ngn",
       "source_account": "user_ngn",
       "source_amount": 185000,
-      "destination_account": "WORLD",
+      "destination_account": "fx_liquidity_ngn",
+      "destination_amount": 185000
+    },
+    {
+      "line_id": "li_fx_out_eur",
+      "source_account": "fx_liquidity_eur",
+      "source_amount": 400,
+      "destination_account": "WORLD_EUR",
       "destination_amount": 400
     },
     {
@@ -486,27 +494,33 @@ Consider a cross-border remittance service where customer `user_ngn` pays ₦2,0
 }
 ```
 
-| Line ID | Description | Source Account | Source Amount | Destination Account | Destination Amount | Implied Rate |
+| Line ID | Description | Source Account | Source Amount | Destination Account | Destination Amount | Currency |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `li_remit_eur` | External EUR payout | `user_ngn` | `185,000` kobo | `WORLD` | `400` cents | 462.50 NGN/EUR |
-| `li_fx_spread` | Platform FX margin | `user_ngn` | `10,000` kobo | `platform_fx_revenue_ngn` | `10,000` kobo | 1.00 (Same currency) |
-| `li_partner_fee` | Rail clearing fee | `user_ngn` | `5,000` kobo | `rails_partner_clearing_ngn`| `5,000` kobo | 1.00 (Same currency) |
-| **Total** | **Customer Commitment** | `user_ngn` | **`200,000` kobo** | — | — | **₦2,000 total debited** |
+| `li_fx_in_ngn` | Customer NGN principal to FX liquidity | `user_ngn` | `185,000` kobo | `fx_liquidity_ngn` | `185,000` kobo | `NGN` |
+| `li_fx_out_eur` | FX liquidity EUR payout to external rail | `fx_liquidity_eur` | `400` cents | `WORLD_EUR` | `400` cents | `EUR` |
+| `li_fx_spread` | Platform FX margin | `user_ngn` | `10,000` kobo | `platform_fx_revenue_ngn` | `10,000` kobo | `NGN` |
+| `li_partner_fee` | Rail clearing fee | `user_ngn` | `5,000` kobo | `rails_partner_clearing_ngn` | `5,000` kobo | `NGN` |
+| **Total NGN** | **Customer NGN commitment** | `user_ngn` | **`200,000` kobo** | — | **`200,000` kobo** | **`NGN` (Net = 0)** |
+| **Total EUR** | **External EUR payout** | `fx_liquidity_eur` | **`400` cents** | `WORLD_EUR` | **`400` cents** | **`EUR` (Net = 0)** |
 
 In this single Intent instruction:
-- **`li_remit_eur`**: Cross-currency payout to an external recipient. Because the recipient sits outside the ledger on external banking rails (e.g. SEPA transfer), the destination account is the built-in account `WORLD`. The ledger permits `185000` kobo (NGN) to leave `user_ngn` and `400` cents (€4.00 EUR) to exit the ledger to `WORLD`.
-- **`li_fx_spread`**: Same-currency line. The platform retains ₦100 (10,000 kobo) as its foreign exchange spread revenue. Because both accounts are NGN, amounts must match (`10000 == 10000`).
-- **`li_partner_fee`**: Same-currency line. The platform allocates ₦50 (5,000 kobo) to cover the external banking rail partner fee. Amounts must match (`5000 == 5000`).
+- **`li_fx_in_ngn` & `li_fx_out_eur`**: Paired FX legs. `185,000` kobo (NGN) moves from `user_ngn` to `fx_liquidity_ngn`, and `400` cents (€4.00 EUR) moves from `fx_liquidity_eur` to `WORLD_EUR` for external payout. Both legs are strictly same-currency.
+- **`li_fx_spread`**: Same-currency line. The platform retains ₦100 (`10,000` kobo) as its foreign exchange spread revenue.
+- **`li_partner_fee`**: Same-currency line. The platform allocates ₦50 (`5,000` kobo) to cover the external banking rail partner fee.
 
 #### How the Rate Gets Saved Without Caring About Rates
 
-Notice how the ledger processes this:
-1. **Hold evaluation**: The ledger sums all source amounts for `user_ngn`: 185,000 + 10,000 + 5,000 = 200,000 kobo (₦2,000). It places 200,000 kobo on hold.
-2. **Settlement**: When executed, €4.00 exits the ledger to `WORLD` for external payout, 10,000 kobo lands in platform FX revenue, and 5,000 kobo lands in partner clearing.
-3. **Historical rate auditability**: When querying the Intent later, any client or auditor can calculate the effective exchange rate backwards:
+Notice how the ledger processes this while preserving strict per-currency double-entry:
+1. **Hold evaluation (per source account & currency):**
+   - For `user_ngn` (NGN): `185,000 + 10,000 + 5,000 = 200,000` kobo is placed in `HOLD_NGN`.
+   - For `fx_liquidity_eur` (EUR): `400` cents is placed in `HOLD_EUR`.
+2. **Settlement (zero stranded balances):**
+   - `HOLD_NGN` disburses `185,000` to `fx_liquidity_ngn`, `10,000` to `platform_fx_revenue_ngn`, and `5,000` to `rails_partner_clearing_ngn` (`HOLD_NGN` closes to `0`).
+   - `HOLD_EUR` disburses `400` to `WORLD_EUR` (`HOLD_EUR` closes to `0`).
+3. **Historical rate auditability:** When querying the Intent later, any client or auditor can calculate the effective exchange rate from the paired FX legs:
 
 ```text
-Effective Rate = line.source_amount / line.destination_amount
+Effective Rate = li_fx_in_ngn.source_amount / li_fx_out_eur.destination_amount
                = 185,000 kobo / 400 cents
                = 462.5 NGN/EUR
 ```
@@ -838,10 +852,10 @@ No money ever skips `HOLD`. Every transaction remains strictly between an indivi
 
 ### 6.3 Counter-Intent API & The Optional Settle Payload
 
-Callers trigger reversals and refunds using dedicated lifecycle routes: the reversal route and the refund route.
+Callers trigger corrections through a **single Intent-level correction route** (undo/cancel), without specifying whether the underlying accounting action is a reversal or a refund.
 
 #### Request Payload Structure
-Both endpoints accept an **optional** JSON request body:
+The correction endpoint accepts an **optional** JSON request body:
 
 ```json
 {
@@ -851,55 +865,51 @@ Both endpoints accept an **optional** JSON request body:
 
 - **Default Behavior (`"settle": false` or omitted `{}`):**
   If the body is empty or `"settle"` is omitted, the ledger defaults to `false`.
-- **When `"settle": false` (Staged Refund):**
-  - The ledger creates the counter-Intent and executes the Hold stage: it pulls the settled funds from `provider_2` into `HOLD`.
+- **When `"settle": false` (Staged Correction):**
+  - If funds have already settled, the ledger creates the counter-Intent and executes the Hold stage: pulling settled funds from `provider_2` into `HOLD`.
   - The funds remain locked in `HOLD`.
-  - The Orchestrator executes the external refund on the payment rail and handles the rail webhook.
+  - The Orchestrator executes any required external rail refund and handles the rail webhook.
   - Once the Orchestrator reports rail completion, the settlement route executes against the counter-Intent, disbursing `HOLD → user_xyz`.
-- **When `"settle": true` (Atomic / Payment-First Refund):**
-  - The caller signals that the refund has already completed externally, or that this is an immediate balance adjustment.
-  - The ledger executes both the Hold stage (`provider_2 → HOLD`) and the Settle stage (`HOLD → user_xyz`) atomically within a single database transaction.
+- **When `"settle": true` (Atomic / Payment-First Correction):**
+  - The caller signals that any external movement has already completed (or that this is an immediate balance adjustment).
+  - The ledger executes both the Hold stage (`provider_2 → HOLD`, if needed) and the Settle stage (`HOLD → user_xyz`) atomically within a single database transaction.
 
-### 6.4 Decision Logic: Reversal vs. Refund
+### 6.4 Internal Decision Logic: Reversal vs. Refund
 
-Reversal and refund are strictly **Intent-level operations**. The client supplies the target intent identifier and an optional `{"settle": boolean}` body:
+Corrections are strictly **Intent-level operations**. The caller supplies only the target intent identifier and an optional `{"settle": boolean}` body:
 - No manual `line_ids`
 - No manual calculations of refund legs
+- No caller-side choice between reversal and refund
 
-The ledger inspects the original Intent and its complete Transaction history to verify preconditions and construct the corrective movements.
+Because the Orchestrator does not know—and should not need to know—whether individual ledger lines have settled, it never has to guess which accounting mechanism applies. **The ledger inspects the original Intent and its complete Transaction history internally** to select the right counter-Intent:
 
 ```mermaid
 flowchart TD
-    Start["Correction Requested for Intent"] --> Check{"Has any value settled across\nany of the Intent Lines?"}
+    Start["Correction Requested for Intent\n(Caller requests undo / cancel)"] --> Check{"Ledger checks internally:\nHas any value settled across\nany of the Intent Lines?"}
     
-    Check -- "Zero Settled" --> Rev["Reversal Route\n(Release Hold)"]
+    Check -- "Zero Settled" --> Rev["Internal Branch: Reversal\n(Release Hold)"]
     Rev --> RevAction["Execute Counter-Intent:\nHOLD → Source Account\n(Release full held amount)"]
     RevAction --> RevDone["Derived State: REVERSED"]
 
-    Check -- "At Least Some Settled" --> Ref["Refund Route\n(Stage & Disburse)"]
+    Check -- "At Least Some Settled" --> Ref["Internal Branch: Refund\n(Stage & Disburse)"]
     Ref --> RefAction["Execute Counter-Intent:\n1. Pull settled: Destination → HOLD\n2. (Optional settle: HOLD → Source)"]
     RefAction --> RefDone["Derived State: REFUNDED"]
-
-    Check -. "Calling /reverse when settled > 0" .-> Err1["422 Unprocessable Entity\n(Must use /refund)"]
-    Check -. "Calling /refund when settled == 0" .-> Err2["422 Unprocessable Entity\n(Must use /reverse)"]
 ```
 
-| Property | Reversal Route | Refund Route |
+| Property | Internal Reversal Branch | Internal Refund Branch |
 | :--- | :--- | :--- |
-| **Precondition** | Exactly 0 settled value across all lines | > 0 settled value across lines |
+| **Internal Condition** | Exactly 0 settled value across all lines | > 0 settled value across lines |
 | **Settled Funds Action** | None (nothing settled) | Destination → `HOLD` (pull back to clearing) |
 | **Held Funds Action** | `HOLD` → Source (release full hold) | `HOLD` → Source (disburse consolidated hold) |
 | **Execution Route** | Strictly via `HOLD` (`HOLD → Source`) | Strictly via `HOLD` (`Dest → HOLD → Source`) |
 | **Request Payload** | Optional `{ "settle": boolean }` (defaults to `false`) | Optional `{ "settle": boolean }` (defaults to `false`) |
 | **Derived State** | `REVERSED` | `REFUNDED` |
-| **Rejection Rule** | Rejected (`422`) if any line has settled | Rejected (`422`) if zero lines have settled |
 
-### 6.5 Reversal Details
+### 6.5 Reversal Details (Zero Settled)
 
-A reversal cancels an Intent when **none of its value has settled**.
+When **none of an Intent's value has settled**, the ledger automatically resolves the correction as a reversal:
 
-- **Precondition:** Zero value settled across all Intent Lines.
-- **Rejection:** If any value has settled, the reversal route is rejected with `422 Unprocessable Entity`. Callers must use the refund route.
+- **Condition:** Zero value settled across all Intent Lines.
 - **Mechanic:** Because nothing settled, all funds reside in `HOLD`. The ledger constructs an internal counter-Intent that releases the hold back to the source account:
   ```text
   Original Hold:   user_xyz → HOLD    250,000 (kobo)
@@ -907,12 +917,11 @@ A reversal cancels an Intent when **none of its value has settled**.
   ```
 - If `"settle": true` is provided (or when the reversal settlement executes), the held money returns to `user_xyz` within the database transaction.
 
-### 6.6 Refund Details
+### 6.6 Refund Details (At Least Some Settled)
 
-A refund undoes an Intent when **at least some value has settled**.
+When **at least some value has settled**, the ledger automatically resolves the correction as a refund:
 
-- **Precondition:** At least some value settled across Intent Lines.
-- **Rejection:** If zero value has settled, the refund route is rejected with `422 Unprocessable Entity`. Callers must use the reversal route.
+- **Condition:** At least some value settled across Intent Lines.
 - **Mechanic:** The ledger examines the Transaction history and constructs a single internal refund counter-Intent:
   1. **Hold Stage:** Pulls settled funds from the destination into `HOLD`:
      ```text
@@ -1075,8 +1084,7 @@ Operations are structured across functional domains (Intents, Accounts, and Audi
 | **Intents** | Create Intent | Mutation | Declare instruction & place hold | Full Intent specification |
 | **Intents** | View Intent | Query | View intent details & derived state | None |
 | **Intents** | Settle Intent | Mutation | Disburse funds from Hold to destinations | `settlement` array |
-| **Intents** | Reverse Intent | Mutation | Release held funds (zero settled) | Optional `{ "settle": boolean }` (defaults to `false`) |
-| **Intents** | Refund Intent | Mutation | Counter-move settled funds & release hold | Optional `{ "settle": boolean }` (defaults to `false`) |
+| **Intents** | Correct Intent (Undo / Cancel) | Mutation | Release held funds or counter-move settled funds (ledger routes reversal vs. refund internally) | Optional `{ "settle": boolean }` (defaults to `false`) |
 | **Accounts**| Create Account | Mutation | Open account with currency & overdraft | Account creation payload |
 | **Accounts**| List Accounts | Query | List tenant accounts | None |
 | **Accounts**| View Account | Query | View account details | None |
@@ -1163,7 +1171,7 @@ flowchart TD
 ```
 
 - `(tenant_id, key) → (request_body_hash, response)` is persisted on first receipt.
-- For operations with optional bodies (`/intents/reverse/:id`, `/intents/refund/:id`), an empty body or payload hash is paired with the key.
+- For operations with optional bodies (such as the Intent correction route), an empty body or payload hash is paired with the key.
 - **Same key + same hash**: Return stored response without re-executing.
 - **Same key + different hash**: Return `409 Conflict`.
 - Unkeyed retries risk creating duplicate Intents.
@@ -1178,15 +1186,13 @@ Every mutating request is fully validated before writing to persistence. A rejec
 | Failure Trigger | Condition | HTTP Status | Ledger State Impact |
 | :--- | :--- | :--- | :--- |
 | **Missing line fields** | Missing source/destination account or amounts | `422 Unprocessable Entity` | None (Rejected before write) |
-| **Same-currency mismatch** | Source and destination currency match but amounts differ | `422 Unprocessable Entity` | None |
+| **Currency / amount mismatch** | Source and destination currencies differ on a line, or amounts differ | `422 Unprocessable Entity` | None |
 | **Unknown `line_id`** | Settlement array references nonexistent line | `422 Unprocessable Entity` | None |
 | **Duplicate `line_id`** | Multiple entries for same line in one settlement array | `422 Unprocessable Entity` | None |
 | **Amount exceeds ceiling** | `amount > line.destination_remaining` | `422 Unprocessable Entity` | None |
 | **Zero or negative amount** | Non-positive amount in lines or settlement | `422 Unprocessable Entity` | None |
 | **Insufficient balance** | Account balance cannot satisfy hold given `overdraft_limit` | `422 Unprocessable Entity` | None |
 | **Cross-ledger lines** | Accounts belong to different Ledgers | `422 Unprocessable Entity` | None |
-| **Premature refund** | Calling the refund route when settled value is `0` | `422 Unprocessable Entity` | None |
-| **Late reversal** | Calling the reversal route after value has settled (> 0) | `422 Unprocessable Entity` | None |
 | **Nonexistent ledger** | Account creation references unknown `ledger_id` | `422 Unprocessable Entity` | None |
 | **Invalid currency** | Non-ISO-4217 or unsupported currency string | `422 Unprocessable Entity` | None |
 | **Invalid overdraft limit** | `overdraft_limit < -1` or non-integer | `422 Unprocessable Entity` | None |
