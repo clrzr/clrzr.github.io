@@ -1,1076 +1,866 @@
 ---
 layout: base
-title: "PM Scoping & Prioritization Workbench — Resources"
-description: "Interactive five-step PM workbench connecting Context, MoSCoW scope cuts, RICE ranking, Kano value classification, and IF-THEN business cases with Markdown export."
+title: "PM Scoping & Sign-Off Tool — Resources"
+description: "Live client-call scoping tool: capture into horizontal MoSCoW lanes, size in plain weeks, check Kano value, and export a 1-page Scope Agreement."
 permalink: /resources/pm-frameworks/
 ---
 {% raw %}
 <style>
-  .wb-wrap {
-    max-width: 1120px;
+  .pmw-wrap {
+    max-width: 1040px;
     margin: 0 auto;
-    padding: 48px 40px 100px;
+    padding: 40px 40px 96px;
   }
 
-  /* ── TOP HERO & TOOLBAR ── */
-  .wb-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 24px;
-    padding-bottom: 28px;
+  /* ── HEADER ── */
+  .pmw-header {
+    padding-bottom: 24px;
     border-bottom: 2px solid var(--border);
-  }
-  .wb-eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-  .wb-eyebrow-line {
-    width: 28px;
-    height: 2px;
-    background: var(--accent);
-  }
-  .wb-eyebrow-text {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--accent);
-    font-weight: 500;
-  }
-  .wb-eyebrow-text a {
-    border-bottom: 1px solid var(--accent);
-    padding-bottom: 1px;
-  }
-  .wb-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: clamp(32px, 6vw, 56px);
-    font-weight: 700;
-    line-height: 0.98;
-    text-transform: uppercase;
-    letter-spacing: -0.02em;
-    color: var(--text);
-  }
-  .wb-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-  }
-  .wb-status {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-right: 4px;
-  }
-  .wb-btn {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 10px 14px;
-    border: 2px solid var(--border);
-    background: var(--bg-raised);
-    color: var(--text);
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
-    white-space: nowrap;
-  }
-  .wb-btn:hover {
-    background: var(--accent);
-    transform: translate(-2px, -2px);
-    box-shadow: 4px 4px 0 var(--border);
-  }
-  .wb-btn.primary {
-    background: var(--bg-dark);
-    color: var(--text-inv);
-  }
-  .wb-btn.primary:hover {
-    background: var(--accent);
-    color: var(--bg-dark);
-  }
-  .wb-btn.subtle {
-    border-style: dashed;
-    color: var(--text-muted);
-    background: var(--bg);
-  }
-  .wb-btn.subtle:hover {
-    border-style: solid;
-    color: var(--text);
-    background: var(--bg-raised);
-  }
-
-  /* ── SHARED PROJECT BAR ── */
-  .wb-meta-bar {
-    display: grid;
-    grid-template-columns: 2fr 1.2fr 1fr 1.1fr;
-    gap: 16px;
-    padding: 20px 0;
-    border-bottom: 1px solid var(--border-light);
-  }
-  .wb-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .wb-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    font-weight: 500;
-  }
-  .wb-input, .wb-textarea, .wb-select {
-    background: var(--bg-raised);
-    border: 2px solid var(--border);
-    color: var(--text);
-    padding: 9px 12px;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 14px;
-    outline: none;
-    width: 100%;
-    border-radius: 0;
-  }
-  .wb-input:focus, .wb-textarea:focus, .wb-select:focus {
-    box-shadow: 3px 3px 0 var(--accent);
-  }
-  .wb-textarea {
-    resize: vertical;
-    min-height: 76px;
-    line-height: 1.55;
-  }
-
-  /* ── LIVE SANITY & CAPACITY BAR ── */
-  .wb-sanity {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px 20px;
-    padding: 14px 20px;
-    margin-top: 20px;
-    background: var(--bg-raised);
-    border: 2px solid var(--border);
-    box-shadow: 4px 4px 0 var(--border);
-  }
-  .wb-counts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-  }
-  .wb-chip {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 4px 9px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    font-weight: 500;
-  }
-  .wb-chip.must { border-left: 4px solid #d63031; }
-  .wb-chip.should { border-left: 4px solid #e8920a; }
-  .wb-chip.could { border-left: 4px solid #2980b9; }
-  .wb-chip.wont { border-left: 4px solid #7f8c8d; }
-  .wb-cap {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--text);
-    font-weight: 500;
-  }
-  .wb-cap.over {
-    color: #c0392b;
-    font-weight: 700;
-  }
-  .wb-alerts {
-    width: 100%;
-    display: none;
-    flex-direction: column;
-    gap: 6px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--border-light);
-  }
-  .wb-alerts.has-alerts {
-    display: flex;
-  }
-  .wb-alert {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    color: #b33939;
-    background: rgba(214, 48, 49, 0.07);
-    border-left: 3px solid #d63031;
-    padding: 6px 10px;
-  }
-
-  /* ── TABS ── */
-  .wb-tabs {
-    display: flex;
-    border-bottom: 2px solid var(--border);
-    margin-top: 28px;
-    overflow-x: auto;
-    gap: 4px;
-  }
-  .wb-tab {
-    font-family: 'Oswald', sans-serif;
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    padding: 12px 20px;
-    background: transparent;
-    border: 2px solid transparent;
-    border-bottom: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    white-space: nowrap;
-    position: relative;
-    top: 2px;
-  }
-  .wb-tab:hover {
-    color: var(--text);
-  }
-  .wb-tab.active {
-    background: var(--bg-raised);
-    color: var(--text);
-    border-color: var(--border);
-    border-bottom: 2px solid var(--bg-raised);
-  }
-
-  /* ── PAGES ── */
-  .wb-page {
-    display: none;
-    padding: 32px 0 0;
-  }
-  .wb-page.active {
-    display: block;
-  }
-  .wb-page-head {
-    margin-bottom: 24px;
-  }
-  .wb-page-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 28px;
-    text-transform: uppercase;
-    color: var(--text);
-    margin-bottom: 6px;
-  }
-  .wb-page-sub {
-    font-size: 15px;
-    color: var(--text-body);
-    max-width: 720px;
-  }
-  .wb-brief-banner {
-    display: none;
-    background: var(--bg-raised);
-    border: 2px solid var(--border);
-    border-left: 5px solid var(--accent);
-    padding: 14px 18px;
-    margin-bottom: 24px;
-  }
-  .wb-brief-banner.visible {
-    display: block;
-  }
-  .wb-brief-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--accent);
-    margin-bottom: 4px;
-    font-weight: 500;
-  }
-  .wb-brief-text {
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--text-body);
-  }
-  .wb-guide {
-    background: var(--bg-raised);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--accent);
-    padding: 14px 18px;
-    margin-bottom: 24px;
-    font-size: 14px;
-    line-height: 1.65;
-    color: var(--text-body);
-  }
-
-  /* ── TAB 01: CONTEXT ── */
-  .ctx-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-  }
-  .ctx-card {
-    background: var(--bg-raised);
-    border: 2px solid var(--border);
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .ctx-q-num {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
-  .ctx-q-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 19px;
-    text-transform: uppercase;
-    color: var(--text);
-  }
-  .ctx-q-hint {
-    font-size: 13px;
-    color: var(--text-muted);
-    line-height: 1.5;
-  }
-
-  /* ── TAB 02: MOSCOW + SHARED POOL ── */
-  .pool-add-bar {
-    display: grid;
-    grid-template-columns: 1fr 160px 160px auto;
-    gap: 10px;
-    margin-bottom: 24px;
-    background: var(--bg-raised);
-    padding: 16px;
-    border: 2px solid var(--border);
-    box-shadow: 4px 4px 0 var(--border);
-  }
-  .moscow-board {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-  }
-  .m-bucket {
-    background: var(--bg-raised);
-    border: 2px solid var(--border);
-    display: flex;
-    flex-direction: column;
-  }
-  .m-bucket-head {
-    padding: 12px 16px;
-    border-bottom: 2px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--bg);
-  }
-  .m-bucket-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 18px;
-    text-transform: uppercase;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .m-dot {
-    width: 10px;
-    height: 10px;
-    display: inline-block;
-  }
-  .m-bucket-hint {
-    padding: 8px 16px;
-    font-size: 12.5px;
-    color: var(--text-muted);
-    border-bottom: 1px solid var(--border-light);
-  }
-  .m-list {
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 80px;
-  }
-  .m-card {
-    border: 1px solid var(--border);
-    background: var(--bg);
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .m-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .m-name-input {
-    border: none;
-    background: transparent;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text);
-    width: 100%;
-    outline: none;
-  }
-  .m-name-input:focus {
-    border-bottom: 1px solid var(--accent);
-  }
-  .m-card-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .mini-select {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    text-transform: uppercase;
-    padding: 3px 6px;
-    border: 1px solid var(--border);
-    background: var(--bg-raised);
-    color: var(--text);
-    cursor: pointer;
-  }
-  .icon-del {
-    background: transparent;
-    border: 1px solid var(--border-light);
-    color: var(--text-muted);
-    width: 24px;
-    height: 24px;
-    cursor: pointer;
-    font-family: 'DM Mono', monospace;
-    font-size: 13px;
-    line-height: 1;
-  }
-  .icon-del:hover {
-    border-color: #d63031;
-    color: #d63031;
-  }
-  .empty-hint {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    color: var(--text-muted);
-    padding: 12px 0;
-  }
-
-  /* ── TAB 03: RICE TABLE ── */
-  .rice-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .wb-table-wrap {
-    border: 2px solid var(--border);
-    background: var(--bg-raised);
-    box-shadow: 6px 6px 0 var(--border);
-    overflow-x: auto;
-  }
-  .wb-table {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 780px;
-  }
-  .wb-table th {
-    background: var(--bg);
-    border-bottom: 2px solid var(--border);
-    padding: 12px;
-    text-align: left;
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text);
-  }
-  .wb-table th span {
-    display: block;
-    font-size: 9.5px;
-    color: var(--text-muted);
-    letter-spacing: 0.02em;
-    text-transform: none;
-    margin-top: 2px;
-  }
-  .wb-table td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border-light);
-    vertical-align: middle;
-  }
-  .wb-table tr:last-child td {
-    border-bottom: none;
-  }
-  .tbl-input, .tbl-select {
-    width: 100%;
-    border: 1px solid var(--border-light);
-    background: var(--bg);
-    padding: 6px 8px;
-    font-family: 'DM Mono', monospace;
-    font-size: 12px;
-    color: var(--text);
-    outline: none;
-  }
-  .tbl-input:focus, .tbl-select:focus {
-    border-color: var(--border);
-    background: var(--bg-raised);
-  }
-  .rice-rank {
-    font-family: 'Oswald', sans-serif;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--text-muted);
-  }
-  .rice-score-pill {
-    font-family: 'Oswald', sans-serif;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--text);
-  }
-  .rice-score-pill.high { color: #1e8449; }
-  .rice-score-pill.mid { color: var(--accent); }
-
-  /* ── TAB 04: KANO ── */
-  .kano-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .kano-row {
-    display: grid;
-    grid-template-columns: 2fr 190px 3fr;
-    gap: 16px;
-    align-items: center;
-    padding: 16px 20px;
-    background: var(--bg-raised);
-    border: 2px solid var(--border);
-    border-left-width: 6px;
-  }
-  .kano-row[data-kano="basic"] { border-left-color: #d63031; }
-  .kano-row[data-kano="performance"] { border-left-color: #e8920a; }
-  .kano-row[data-kano="delighter"] { border-left-color: #27ae60; }
-  .kano-row[data-kano="indifferent"] { border-left-color: #7f8c8d; }
-  .kano-feat-name {
-    font-weight: 600;
-    font-size: 15px;
-    color: var(--text);
-  }
-  .kano-feat-meta {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-top: 3px;
-  }
-
-  /* ── TAB 05: BUSINESS CASE ── */
-  .biz-list {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .biz-item {
-    background: var(--bg-raised);
-    border: 2px solid var(--border);
-    box-shadow: 4px 4px 0 var(--border);
-  }
-  .biz-item-head {
-    padding: 14px 20px;
-    background: var(--bg);
-    border-bottom: 2px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .biz-item-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 20px;
-    text-transform: uppercase;
-    color: var(--text);
-  }
-  .biz-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .biz-cell {
-    padding: 16px 20px;
-    border-right: 1px solid var(--border-light);
-    border-bottom: 1px solid var(--border-light);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .biz-cell:nth-child(even) { border-right: none; }
-  .biz-cell:nth-child(3), .biz-cell:nth-child(4) { border-bottom: none; }
-
-  .wb-notes-block {
-    margin-top: 28px;
-  }
-  .wb-section-lbl {
-    font-family: 'Oswald', sans-serif;
-    font-size: 18px;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-    color: var(--text);
-  }
-
-  /* ── SLIDE-OVER REFERENCE DRAWER ── */
-  .wb-drawer-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(17, 17, 17, 0.45);
-    z-index: 290;
-  }
-  .wb-drawer-backdrop.open { display: block; }
-  .wb-drawer {
-    position: fixed;
-    top: 0;
-    right: -380px;
-    width: 360px;
-    max-width: 92vw;
-    height: 100vh;
-    background: var(--bg);
-    border-left: 2px solid var(--border);
-    z-index: 300;
-    transition: right 0.22s ease;
-    display: flex;
-    flex-direction: column;
-  }
-  .wb-drawer.open { right: 0; }
-  .wb-drawer-head {
-    padding: 18px 20px;
-    border-bottom: 2px solid var(--border);
-    background: var(--bg-raised);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .wb-drawer-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 20px;
-    text-transform: uppercase;
-  }
-  .wb-drawer-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px;
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
-  .ref-group-lbl {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--accent);
-    margin-top: 6px;
+  .pmw-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
   }
-  .ref-box {
+  .pmw-proj-input {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    outline: none;
+    flex: 1;
+    min-width: 260px;
+    padding: 2px 0;
+  }
+  .pmw-proj-input:focus {
+    border-bottom-color: var(--border);
+  }
+  .pmw-proj-input::placeholder {
+    color: var(--text-dim);
+  }
+  .pmw-top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .pmw-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 9px 14px;
+    border: 2px solid var(--border);
+    background: var(--bg-raised);
+    color: var(--text);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .pmw-btn:hover {
+    background: var(--bg);
+  }
+  .pmw-btn.solid {
+    background: var(--bg-dark);
+    color: var(--text-inv);
+  }
+  .pmw-btn.solid:hover {
+    background: var(--accent);
+    color: var(--bg-dark);
+  }
+
+  /* Goal + Budget Row */
+  .pmw-meta-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    gap: 12px;
+  }
+  .pmw-meta-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     background: var(--bg-raised);
     border: 1px solid var(--border);
-    padding: 14px;
+    padding: 10px 14px;
   }
-  .ref-box h4 {
+  .pmw-meta-box.budget-box {
+    justify-content: space-between;
+  }
+  .pmw-meta-lbl {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .pmw-goal-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14.5px;
+    color: var(--text);
+    outline: none;
+  }
+  .pmw-goal-input::placeholder {
+    color: var(--text-dim);
+  }
+  .pmw-budget-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .pmw-budget-input {
+    width: 52px;
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--bg);
+    border: 1px solid var(--border-light);
+    padding: 3px 6px;
+    color: var(--text);
+    outline: none;
+  }
+  .pmw-budget-input:focus {
+    border-color: var(--border);
+  }
+
+  /* ── STEPPER + METER BAR ── */
+  .pmw-nav-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .pmw-stepper {
+    display: inline-flex;
+    border: 2px solid var(--border);
+    background: var(--bg-raised);
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .pmw-step-btn {
+    padding: 10px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .pmw-step-btn:last-child {
+    border-right: none;
+  }
+  .pmw-step-btn:hover {
+    color: var(--text);
+    background: var(--bg);
+  }
+  .pmw-step-btn.active {
+    background: var(--bg-dark);
+    color: var(--text-inv);
+  }
+
+  .pmw-meter-pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+  }
+  .pmw-meter-track {
+    width: 110px;
+    height: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border-light);
+    overflow: hidden;
+  }
+  .pmw-meter-fill {
+    height: 100%;
+    background: var(--text);
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+  .pmw-meter-fill.over {
+    background: #c0392b;
+  }
+  .pmw-meter-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  .pmw-meter-text.over {
+    color: #c0392b;
+  }
+
+  /* ── VIEWS ── */
+  .pmw-view {
+    display: none;
+  }
+  .pmw-view.active {
+    display: block;
+  }
+
+  /* ── STEP 1: HORIZONTAL SWIMLANES ── */
+  .pmw-capture-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .pmw-capture-input {
+    flex: 1;
+    background: var(--bg-raised);
+    border: 2px solid var(--border);
+    padding: 13px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    color: var(--text);
+    outline: none;
+  }
+  .pmw-capture-input::placeholder {
+    color: var(--text-dim);
+  }
+  .pmw-capture-btn {
+    padding: 13px 22px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 2px solid var(--border);
+    background: var(--bg-dark);
+    color: var(--text-inv);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .pmw-capture-btn:hover {
+    background: var(--accent);
+    color: var(--bg-dark);
+  }
+
+  .pmw-lanes {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .pmw-lane {
+    background: var(--bg-raised);
+    border: 2px solid var(--border);
+  }
+  .pmw-lane-head {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pmw-lane-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pmw-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .pmw-lane-title {
     font-family: 'Oswald', sans-serif;
     font-size: 16px;
+    font-weight: 600;
     text-transform: uppercase;
-    margin-bottom: 4px;
+    letter-spacing: 0.02em;
+    color: var(--text);
   }
-  .ref-box p {
+  .pmw-lane-sub {
     font-size: 13px;
-    line-height: 1.55;
-    color: var(--text-body);
+    color: var(--text-muted);
+  }
+  .pmw-lane-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .pmw-lane-row {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: grab;
+    transition: background 0.12s;
+  }
+  .pmw-lane-row:last-child {
+    border-bottom: none;
+  }
+  .pmw-lane-row:hover {
+    background: rgba(17, 17, 17, 0.025);
+  }
+  .pmw-row-title-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15.5px;
+    line-height: 1.45;
+    color: var(--text);
+    outline: none;
+  }
+  .pmw-row-title-input:focus {
+    border-bottom: 1px solid var(--border);
+  }
+  .pmw-row-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .pmw-bucket-group {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 248px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .pmw-bucket-opt {
+    padding: 5px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    text-align: center;
+    border: none;
+    border-right: 1px solid var(--border-light);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .pmw-bucket-opt:last-child {
+    border-right: none;
+  }
+  .pmw-bucket-opt:hover {
+    color: var(--text);
+  }
+  .pmw-bucket-opt.active {
+    background: var(--bg-dark);
+    color: var(--text-inv);
+  }
+  .pmw-del-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pmw-del-btn:hover {
+    border-color: var(--border-light);
+    color: #c0392b;
+  }
+  .pmw-lane-empty {
+    padding: 14px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ── STEP 2: CALM MONOCHROME TABLE ── */
+  .pmw-subbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .pmw-subtext {
+    font-size: 14.5px;
+    color: var(--text-muted);
+  }
+  .pmw-subtext strong {
+    color: var(--text);
+  }
+  .pmw-table-wrap {
+    border: 2px solid var(--border);
+    background: var(--bg-raised);
+    overflow-x: auto;
+  }
+  .pmw-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 720px;
+    text-align: left;
+  }
+  .pmw-table thead tr {
+    border-bottom: 2px solid var(--border);
+    background: var(--bg);
+  }
+  .pmw-table th {
+    padding: 12px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .pmw-table td {
+    padding: 16px 14px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: middle;
+  }
+  .pmw-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .pmw-table tbody tr:hover {
+    background: rgba(17, 17, 17, 0.02);
+  }
+  .pmw-rank-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .pmw-feat-cell-title {
+    font-size: 15.5px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .pmw-feat-cell-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .pmw-ctrl-select,
+  .pmw-ctrl-num {
+    width: 100%;
+    padding: 7px 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    outline: none;
+    border-radius: 0;
+  }
+  .pmw-ctrl-num {
+    font-family: 'DM Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .pmw-score-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  /* ── STEP 3: ZERO-SHIFT LOCKED GRID FOR KANO ── */
+  .pmw-kano-box {
+    border: 2px solid var(--border);
+    background: var(--bg-raised);
+  }
+  .pmw-kano-row {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-light);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    gap: 20px;
+    align-items: center;
+  }
+  .pmw-kano-row:last-child {
+    border-bottom: none;
+  }
+  .pmw-kano-left {
+    min-width: 0;
+  }
+  .pmw-kano-title {
+    font-size: 15.5px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--text);
+    overflow-wrap: break-word;
+  }
+  .pmw-kano-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 20px;
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+  }
+  .pmw-kano-bucket {
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .pmw-kano-warn {
+    color: #c0392b;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s;
+  }
+  .pmw-kano-warn.visible {
+    opacity: 1;
+  }
+  .pmw-kano-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .pmw-kano-btn {
+    padding: 10px 6px;
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    border: none;
+    border-right: 1px solid var(--border-light);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .pmw-kano-btn:last-child {
+    border-right: none;
+  }
+  .pmw-kano-btn:hover {
+    color: var(--text);
+  }
+  .pmw-kano-btn.active {
+    background: var(--bg-dark);
+    color: var(--text-inv);
+  }
+
+  /* ── STEP 4: SIGN-OFF SHEET ── */
+  .pmw-doc {
+    background: var(--bg-raised);
+    border: 2px solid var(--border);
+    box-shadow: 6px 6px 0 var(--border);
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .pmw-doc-head {
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .pmw-doc-kicker {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .pmw-doc-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-top: 2px;
+  }
+  .pmw-doc-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .pmw-doc-sec-lbl {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .pmw-doc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 15px;
+  }
+  .pmw-doc-wks {
+    font-family: 'DM Mono', monospace;
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border: 1px solid var(--border-light);
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .pmw-doc-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    padding-top: 8px;
+  }
+  .pmw-doc-cut {
+    text-decoration: line-through;
+    color: var(--text-muted);
   }
 
   @media (max-width: 900px) {
-    .wb-wrap { padding: 32px 20px 64px; }
-    .wb-meta-bar,
-    .ctx-grid,
-    .moscow-board,
-    .biz-grid {
+    .pmw-wrap {
+      padding: 28px 20px 64px;
+    }
+    .pmw-meta-grid {
       grid-template-columns: minmax(0, 1fr);
     }
-    .pool-add-bar {
-      grid-template-columns: minmax(0, 1fr);
+    .pmw-capture-bar {
+      flex-direction: column;
     }
-    .kano-row {
-      grid-template-columns: minmax(0, 1fr);
+    .pmw-lane-row {
+      flex-direction: column;
+      align-items: stretch;
       gap: 10px;
     }
-    .biz-cell {
+    .pmw-row-controls {
+      justify-content: space-between;
+    }
+    .pmw-bucket-group {
+      flex: 1;
+      width: auto;
+    }
+    .pmw-kano-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .pmw-kano-options {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .pmw-kano-btn:nth-child(2) {
       border-right: none;
     }
-    .biz-cell:nth-child(3) {
+    .pmw-kano-btn:nth-child(1),
+    .pmw-kano-btn:nth-child(2) {
       border-bottom: 1px solid var(--border-light);
+    }
+    .pmw-doc {
+      padding: 24px 20px;
+    }
+    .pmw-doc-two-col {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
 
-<div class="wb-wrap">
-  <!-- HEADER & ACTIONS -->
-  <div class="wb-top">
-    <div>
-      <div class="wb-eyebrow">
-        <span class="wb-eyebrow-line" aria-hidden="true"></span>
-        <span class="wb-eyebrow-text"><a href="/resources/">Resources</a> / Interactive Workbench</span>
+<div class="pmw-wrap">
+  <!-- HEADER -->
+  <header class="pmw-header">
+    <div class="pmw-title-row">
+      <input id="proj-name"
+             class="pmw-proj-input"
+             type="text"
+             placeholder="Untitled Project — Release Name"
+             oninput="saveMeta()" />
+
+      <div class="pmw-top-actions">
+        <button type="button" class="pmw-btn" onclick="loadSample()">Sample</button>
+        <button type="button" class="pmw-btn" onclick="clearAll()">Clear</button>
+        <button type="button" class="pmw-btn" id="copy-btn" onclick="copyMarkdown()">Copy Markdown</button>
+        <button type="button" class="pmw-btn solid" onclick="downloadMarkdown()">&darr; Download .md</button>
       </div>
-      <h1 class="wb-title">PM Scoping &amp; Prioritization</h1>
     </div>
 
-    <div class="wb-actions">
-      <span class="wb-status" id="save-indicator">Saved locally</span>
-      <button class="wb-btn" type="button" onclick="loadSampleSession()">Load Sample</button>
-      <button class="wb-btn subtle" type="button" onclick="resetSession()">Reset</button>
-      <button class="wb-btn" type="button" onclick="toggleDrawer(true)">Reference</button>
-      <button class="wb-btn" type="button" id="copy-md-btn" onclick="copyMarkdown()">Copy .md</button>
-      <button class="wb-btn primary" type="button" onclick="downloadMarkdown()">&darr; Download .md</button>
+    <div class="pmw-meta-grid">
+      <div class="pmw-meta-box">
+        <label class="pmw-meta-lbl" for="proj-goal">Goal</label>
+        <input id="proj-goal"
+               class="pmw-goal-input"
+               type="text"
+               placeholder="One sentence: what problem are we solving and what does success look like?"
+               oninput="saveMeta()" />
+      </div>
+      <div class="pmw-meta-box budget-box">
+        <label class="pmw-meta-lbl" for="budget-wks">Budget</label>
+        <div class="pmw-budget-right">
+          <input id="budget-wks"
+                 class="pmw-budget-input"
+                 type="number"
+                 min="1"
+                 max="52"
+                 step="0.5"
+                 oninput="saveMeta()" />
+          <span>weeks</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- STEPPER + TIMELINE METER -->
+  <div class="pmw-nav-row">
+    <nav class="pmw-stepper" aria-label="Scoping steps">
+      <button type="button" class="pmw-step-btn active" id="nav-scope" onclick="go('scope')">1. Capture &amp; Scope</button>
+      <button type="button" class="pmw-step-btn" id="nav-rank" onclick="go('rank')">2. Size &amp; Rank</button>
+      <button type="button" class="pmw-step-btn" id="nav-kano" onclick="go('kano')">3. Value Check</button>
+      <button type="button" class="pmw-step-btn" id="nav-agree" onclick="go('agree')">4. Sign-Off Sheet</button>
+    </nav>
+
+    <div class="pmw-meter-pill">
+      <span class="pmw-meta-lbl">Must-Have Time</span>
+      <div class="pmw-meter-track">
+        <div class="pmw-meter-fill" id="time-bar"></div>
+      </div>
+      <span class="pmw-meter-text" id="time-label"></span>
     </div>
   </div>
 
-  <!-- SHARED METADATA -->
-  <div class="wb-meta-bar">
-    <div class="wb-field">
-      <label class="wb-label" for="meta-project">Product / Project</label>
-      <input class="wb-input" id="meta-project" type="text" placeholder="e.g. ApprovalFlow — Institutional Sign-Offs" oninput="updateMeta()" />
-    </div>
-    <div class="wb-field">
-      <label class="wb-label" for="meta-release">Release / Window</label>
-      <input class="wb-input" id="meta-release" type="text" placeholder="e.g. 6-Week v1 Launch" oninput="updateMeta()" />
-    </div>
-    <div class="wb-field">
-      <label class="wb-label" for="meta-period">Reach Window</label>
-      <input class="wb-input" id="meta-period" type="text" placeholder="e.g. per quarter" oninput="updateMeta()" />
-    </div>
-    <div class="wb-field">
-      <label class="wb-label" for="meta-capacity">Team Capacity (Person-Months)</label>
-      <input class="wb-input" id="meta-capacity" type="number" min="0.5" step="0.5" placeholder="e.g. 3.0" oninput="updateMeta()" />
-    </div>
-  </div>
-
-  <!-- LIVE SCOPE SANITY BAR -->
-  <div class="wb-sanity">
-    <div class="wb-counts" id="sanity-counts"></div>
-    <div class="wb-cap" id="sanity-capacity"></div>
-    <div class="wb-alerts" id="sanity-alerts"></div>
-  </div>
-
-  <!-- PIPELINE TABS -->
-  <div class="wb-tabs" role="tablist">
-    <button class="wb-tab active" type="button" onclick="switchTab('context')">01 &mdash; Context Brief</button>
-    <button class="wb-tab" type="button" onclick="switchTab('moscow')">02 &mdash; MoSCoW Scope</button>
-    <button class="wb-tab" type="button" onclick="switchTab('rice')">03 &mdash; RICE Ranking</button>
-    <button class="wb-tab" type="button" onclick="switchTab('kano')">04 &mdash; Kano Value</button>
-    <button class="wb-tab" type="button" onclick="switchTab('bizcase')">05 &mdash; Business Case</button>
-  </div>
-
-  <!-- TAB 01: CONTEXT BRIEF -->
-  <section class="wb-page active" id="tab-context">
-    <div class="wb-page-head">
-      <h2 class="wb-page-title">1. Anchor the Business Context</h2>
-      <p class="wb-page-sub">Answer four plain questions before touching features. Your answers combine into a pinned brief across every prioritization tab so scope debates stay anchored to the real problem.</p>
+  <!-- STEP 1: HORIZONTAL SWIMLANES -->
+  <section class="pmw-view active" id="step-scope">
+    <div class="pmw-capture-bar">
+      <input id="new-item"
+             class="pmw-capture-input"
+             type="text"
+             placeholder="Type a feature as the client speaks and press Enter..."
+             onkeydown="if(event.key==='Enter'){event.preventDefault();addItem();}" />
+      <button type="button" class="pmw-capture-btn" onclick="addItem()">+ Add Feature</button>
     </div>
 
-    <div class="ctx-grid">
-      <div class="ctx-card">
-        <span class="ctx-q-num">01 / Product &amp; User</span>
-        <label class="ctx-q-title" for="ctx-q1">Who uses it, and for what job?</label>
-        <p class="ctx-q-hint">Be specific—not "enterprises", e.g. "University deans and administrators routing formal policy documents across departments."</p>
-        <textarea class="wb-textarea" id="ctx-q1" placeholder="Describe the product and specific user..." oninput="updateContext()"></textarea>
-      </div>
-
-      <div class="ctx-card">
-        <span class="ctx-q-num">02 / Core Problem</span>
-        <label class="ctx-q-title" for="ctx-q2">What is breaking or costing money right now?</label>
-        <p class="ctx-q-hint">State the operational pain or churn trigger—not a feature wish list.</p>
-        <textarea class="wb-textarea" id="ctx-q2" placeholder="Describe the urgent problem..." oninput="updateContext()"></textarea>
-      </div>
-
-      <div class="ctx-card">
-        <span class="ctx-q-num">03 / Measurable Outcome</span>
-        <label class="ctx-q-title" for="ctx-q3">What does success look like in 3–6 months?</label>
-        <p class="ctx-q-hint">Pick a concrete shift: adoption, cycle time, D7 retention, or revenue.</p>
-        <textarea class="wb-textarea" id="ctx-q3" placeholder="e.g. Ship prototype in 2 weeks, production in 6 weeks; zero disputed final versions..." oninput="updateContext()"></textarea>
-      </div>
-
-      <div class="ctx-card">
-        <span class="ctx-q-num">04 / Hard Constraints</span>
-        <label class="ctx-q-title" for="ctx-q4">What limits are non-negotiable?</label>
-        <p class="ctx-q-hint">Timeline, headcount, non-technical users, regulatory isolation, or budget.</p>
-        <textarea class="wb-textarea" id="ctx-q4" placeholder="e.g. Non-technical officials won't use flowchart builders; strict per-institution DB isolation..." oninput="updateContext()"></textarea>
-      </div>
-    </div>
-
-    <div class="wb-brief-banner" id="ctx-preview" style="margin-top: 24px;">
-      <div class="wb-brief-label">Live Synthesized Brief (Pinned Across Tabs 02–05)</div>
-      <div class="wb-brief-text" id="ctx-preview-text"></div>
-    </div>
+    <div class="pmw-lanes" id="scope-lanes"></div>
   </section>
 
-  <!-- TAB 02: MOSCOW -->
-  <section class="wb-page" id="tab-moscow">
-    <div class="wb-brief-banner" data-brief-banner>
-      <div class="wb-brief-label">Pinned Context Brief</div>
-      <div class="wb-brief-text" data-brief-text></div>
+  <!-- STEP 2: CALM MONOCHROME SIZING TABLE -->
+  <section class="pmw-view" id="step-rank">
+    <div class="pmw-subbar">
+      <p class="pmw-subtext">Sizing in-scope items (<strong>Must</strong> &amp; <strong>Should</strong>). Estimate time and impact on each row.</p>
+      <button type="button" class="pmw-btn" onclick="sortByScore()">Sort Highest Score First &darr;</button>
     </div>
 
-    <div class="wb-page-head">
-      <h2 class="wb-page-title">2. Lock Scope Boundaries (MoSCoW)</h2>
-      <p class="wb-page-sub">Add every requested feature once below—it automatically flows into RICE, Kano, and Business Case with zero re-typing.</p>
-    </div>
-
-    <div class="wb-guide">
-      <strong>Running this live with a client:</strong> The <strong>Won't Have (This Time)</strong> bucket is just as important as <strong>Must Have</strong>. When a stakeholder resists moving an item out of Must Have, point to the Capacity bar above and ask: <em>"Which existing Must Have are we cutting to make room for it?"</em>
-    </div>
-
-    <div class="pool-add-bar">
-      <input class="wb-input" id="new-feat-name" type="text" placeholder="Type a feature or requirement and press Enter..." onkeydown="if(event.key==='Enter'){event.preventDefault();addFeature();}" />
-      <select class="wb-select" id="new-feat-bucket">
-        <option value="must">Must Have</option>
-        <option value="should">Should Have</option>
-        <option value="could">Could Have</option>
-        <option value="wont">Won't Have</option>
-      </select>
-      <select class="wb-select" id="new-feat-outcome">
-        <option value="retention">Retention</option>
-        <option value="growth">Growth</option>
-        <option value="revenue">Revenue</option>
-        <option value="efficiency">Efficiency</option>
-      </select>
-      <button class="wb-btn primary" type="button" onclick="addFeature()">+ Add Feature</button>
-    </div>
-
-    <div class="moscow-board">
-      <div class="m-bucket">
-        <div class="m-bucket-head">
-          <span class="m-bucket-title"><span class="m-dot" style="background:#d63031"></span> Must Have</span>
-          <span class="wb-status" id="count-must">0</span>
-        </div>
-        <div class="m-bucket-hint">Launch-blocking. Without these, the release fails its core job.</div>
-        <div class="m-list" id="bucket-must"></div>
-      </div>
-
-      <div class="m-bucket">
-        <div class="m-bucket-head">
-          <span class="m-bucket-title"><span class="m-dot" style="background:#e8920a"></span> Should Have</span>
-          <span class="wb-status" id="count-should">0</span>
-        </div>
-        <div class="m-bucket-hint">High value, not launch-blocking. Ships right after Must Haves if capacity holds.</div>
-        <div class="m-list" id="bucket-should"></div>
-      </div>
-
-      <div class="m-bucket">
-        <div class="m-bucket-head">
-          <span class="m-bucket-title"><span class="m-dot" style="background:#2980b9"></span> Could Have</span>
-          <span class="wb-status" id="count-could">0</span>
-        </div>
-        <div class="m-bucket-hint">Nice polish. First items cut the moment engineering hits a surprise.</div>
-        <div class="m-list" id="bucket-could"></div>
-      </div>
-
-      <div class="m-bucket">
-        <div class="m-bucket-head">
-          <span class="m-bucket-title"><span class="m-dot" style="background:#7f8c8d"></span> Won't Have (This Time)</span>
-          <span class="wb-status" id="count-wont">0</span>
-        </div>
-        <div class="m-bucket-hint">Explicitly out of scope for this release so it cannot sneak back in mid-sprint.</div>
-        <div class="m-list" id="bucket-wont"></div>
-      </div>
-    </div>
-
-    <div class="wb-notes-block">
-      <div class="wb-section-lbl">Scope Trade-Off Notes</div>
-      <textarea class="wb-textarea" id="notes-moscow" placeholder="Record why specific items were cut or deferred..." oninput="updateNotes()"></textarea>
-    </div>
-  </section>
-
-  <!-- TAB 03: RICE -->
-  <section class="wb-page" id="tab-rice">
-    <div class="wb-brief-banner" data-brief-banner>
-      <div class="wb-brief-label">Pinned Context Brief</div>
-      <div class="wb-brief-text" data-brief-text></div>
-    </div>
-
-    <div class="wb-page-head">
-      <h2 class="wb-page-title">3. Sequence Build Order (RICE)</h2>
-      <p class="wb-page-sub">Score your active scope (`Must`, `Should`, `Could`) so build order comes from math and honest effort estimates rather than whoever speaks loudest.</p>
-    </div>
-
-    <div class="wb-guide">
-      <strong>Formula:</strong> <code>(Reach &times; Impact &times; Confidence) &divide; Effort</code> &middot;
-      <strong>Impact:</strong> 3 Massive, 2 High, 1 Medium, 0.5 Low, 0.25 Minimal &middot;
-      <strong>Confidence:</strong> 100% Data, 80% Informed, 50% Bet &middot;
-      <strong>Effort:</strong> Person-months (be honest—Must-Have effort feeds the capacity check above).
-    </div>
-
-    <div class="rice-toolbar">
-      <span class="wb-status" id="rice-summary-label">Showing active scope features (Won't Haves excluded)</span>
-      <button class="wb-btn" type="button" onclick="sortFeaturesByRice()">&darr; Sort by RICE Score</button>
-    </div>
-
-    <div class="wb-table-wrap">
-      <table class="wb-table">
+    <div class="pmw-table-wrap">
+      <table class="pmw-table">
         <thead>
           <tr>
-            <th style="width:46px;">#</th>
-            <th>Feature<span>Shared from MoSCoW</span></th>
-            <th style="width:110px;">Reach<span>Users affected</span></th>
-            <th style="width:145px;">Impact<span>Per-user shift</span></th>
-            <th style="width:140px;">Confidence<span>Evidence level</span></th>
-            <th style="width:110px;">Effort<span>Person-months</span></th>
-            <th style="width:100px;">Score<span>Auto</span></th>
+            <th style="width: 48px;">#</th>
+            <th>Feature</th>
+            <th style="width: 136px;">Build Time</th>
+            <th style="width: 140px;">Impact</th>
+            <th style="width: 150px;">Confidence</th>
+            <th style="width: 112px;">Users</th>
+            <th style="width: 108px; text-align: right;">Score</th>
           </tr>
         </thead>
-        <tbody id="rice-tbody"></tbody>
+        <tbody id="rank-tbody"></tbody>
       </table>
     </div>
-
-    <div class="wb-notes-block">
-      <div class="wb-section-lbl">Estimation Assumptions</div>
-      <textarea class="wb-textarea" id="notes-rice" placeholder="Document where Reach numbers came from and where engineering effort carries risk..." oninput="updateNotes()"></textarea>
-    </div>
   </section>
 
-  <!-- TAB 04: KANO -->
-  <section class="wb-page" id="tab-kano">
-    <div class="wb-brief-banner" data-brief-banner>
-      <div class="wb-brief-label">Pinned Context Brief</div>
-      <div class="wb-brief-text" data-brief-text></div>
+  <!-- STEP 3: ZERO-SHIFT KANO VALUE CHECK -->
+  <section class="pmw-view" id="step-kano">
+    <div class="pmw-subbar">
+      <p class="pmw-subtext">How do users react if each feature is missing vs. included? Spots low-value bloat hiding inside active scope.</p>
     </div>
 
-    <div class="wb-page-head">
-      <h2 class="wb-page-title">4. Classify User Value Type (Kano)</h2>
-      <p class="wb-page-sub">RICE tells you relative priority; Kano tells you what kind of reaction a feature creates—and catches Indifferent bloat hiding inside Must Have.</p>
-    </div>
-
-    <div class="wb-guide">
-      <strong>Basic (Table Stakes):</strong> Expected; users get angry if missing &middot;
-      <strong>Performance:</strong> More = happier users &middot;
-      <strong>Delighter:</strong> Unexpected wow moment that drives word of mouth &middot;
-      <strong>Indifferent:</strong> Users don't care—cut it if it landed in Must/Should Have.
-    </div>
-
-    <div class="wb-field" style="max-width: 420px; margin-bottom: 20px;">
-      <label class="wb-label" for="meta-segment">Target User Segment</label>
-      <input class="wb-input" id="meta-segment" type="text" placeholder="e.g. High-ticket & high-volume business owners" oninput="updateMeta()" />
-    </div>
-
-    <div class="kano-list" id="kano-list"></div>
-
-    <div class="wb-notes-block">
-      <div class="wb-section-lbl">Kano Recommendation</div>
-      <textarea class="wb-textarea" id="notes-kano" placeholder="Summarize which Basics are covered and which single Delighter creates momentum..." oninput="updateNotes()"></textarea>
-    </div>
+    <div class="pmw-kano-box" id="kano-rows"></div>
   </section>
 
-  <!-- TAB 05: BUSINESS CASE -->
-  <section class="wb-page" id="tab-bizcase">
-    <div class="wb-brief-banner" data-brief-banner>
-      <div class="wb-brief-label">Pinned Context Brief</div>
-      <div class="wb-brief-text" data-brief-text></div>
-    </div>
-
-    <div class="wb-page-head">
-      <h2 class="wb-page-title">5. Connect Must-Haves to Business Outcomes (IF-THEN)</h2>
-      <p class="wb-page-sub">Every Must-Have feature gets a clear causal chain: what outcome it drives, what metric moves, what happens downstream, and what it costs if we skip it.</p>
-    </div>
-
-    <div class="biz-list" id="biz-list"></div>
-
-    <div class="wb-notes-block">
-      <div class="wb-section-lbl">Executive / Stakeholder Sign-Off Summary</div>
-      <textarea class="wb-textarea" id="notes-biz" placeholder="2–3 sentence summary tying scope, capacity, and business impact together..." oninput="updateNotes()"></textarea>
-    </div>
+  <!-- STEP 4: SIGN-OFF SHEET -->
+  <section class="pmw-view" id="step-agree">
+    <div class="pmw-doc" id="signoff-doc"></div>
   </section>
 </div>
 
-<!-- SLIDE-OVER PM REFERENCE DRAWER -->
-<div class="wb-drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
-<aside class="wb-drawer" id="ref-drawer" aria-label="PM Reference Guide">
-  <div class="wb-drawer-head">
-    <span class="wb-drawer-title">PM Quick Reference</span>
-    <button class="wb-btn" type="button" onclick="toggleDrawer(false)">Close &times;</button>
-  </div>
-  <div class="wb-drawer-body">
-    <span class="ref-group-lbl">Causal Thinking</span>
-    <div class="ref-box">
-      <h4>IF-THEN Chains</h4>
-      <p>Trace second-order effects across <strong>Users, Revenue, Team, and System</strong>. E.g. <em>If</em> we cut offline mode, <em>then</em> staff must stay connected and owners gain live floor visibility without sync conflicts.</p>
-    </div>
-    <div class="ref-box">
-      <h4>Scope Swap Rule</h4>
-      <p>Never debate a new feature in isolation. Once Must-Have effort hits team capacity, any addition requires naming the exact item it replaces.</p>
-    </div>
-
-    <span class="ref-group-lbl">Unit Economics</span>
-    <div class="ref-box">
-      <h4>Gross &amp; Contribution Margin</h4>
-      <p>Features that consume third-party APIs, SMS, or AI inference carry variable cost. Growing usage on a negative-margin feature accelerates losses.</p>
-    </div>
-    <div class="ref-box">
-      <h4>LTV : CAC Ratio</h4>
-      <p>Healthy products target <strong>3:1+</strong>. Onboarding clarity and early habit loops raise LTV; organic delighters lower CAC.</p>
-    </div>
-
-    <span class="ref-group-lbl">Sprint Cadence</span>
-    <div class="ref-box">
-      <h4>Two-Version Rule (v1 &rarr; v2)</h4>
-      <p>Ship v1 clean and instrumented. Watch module utilization first; only invest Sprint v2 UX polish after real usage climbs and session recordings show where users hesitate.</p>
-    </div>
-  </div>
-</aside>
-
 <script>
-const STORAGE_KEY = 'clrzr_pm_workbench_v1';
+const STORAGE_KEY = 'clrzr_pm_scope_v2';
+let currentStep = 'scope';
+let dragId = null;
 
-function defaultState() {
+const LANES = [
+  { key: 'must', title: 'Must Have', sub: 'Launch-blocking', dot: '#c0392b' },
+  { key: 'should', title: 'Should Have', sub: 'Next in line if time holds', dot: '#e8920a' },
+  { key: 'could', title: 'Could Have', sub: 'Nice polish, first to drop', dot: '#2980b9' },
+  { key: 'wont', title: "Won't Have", sub: 'Explicitly out of scope this release', dot: '#7f8c8d' }
+];
+
+const KANO_OPTS = [
+  { k: 'basic', l: 'Table Stakes' },
+  { k: 'core', l: 'Core Value' },
+  { k: 'wow', l: 'Wow Factor' },
+  { k: 'skip', l: 'Skip It' }
+];
+
+function sampleData() {
   return {
-    project: '',
-    release: '',
-    period: 'per quarter',
-    segment: '',
-    capacity: 3.0,
-    context: { q1: '', q2: '', q3: '', q4: '' },
-    notes: { moscow: '', rice: '', kano: '', biz: '' },
-    features: []
+    name: 'ApprovalFlow — v1 Launch',
+    goal: 'Ship a 6-week production workflow for university document sign-offs with zero version confusion.',
+    budget: 6,
+    features: [
+      { id: 1, title: 'Separate "Review" comments from final "Approval"', bucket: 'must', weeks: 2, reach: 1200, impact: 3, conf: 1, kano: 'basic' },
+      { id: 2, title: 'Revisions resume at the rejecting stage instead of restarting the chain from step 1', bucket: 'must', weeks: 2, reach: 900, impact: 3, conf: 1, kano: 'wow' },
+      { id: 3, title: 'Isolated workspace per university + in-browser Office editing', bucket: 'must', weeks: 2, reach: 1200, impact: 2, conf: 0.8, kano: 'basic' },
+      { id: 4, title: 'Insert a missing reviewer mid-flight without restarting', bucket: 'should', weeks: 1, reach: 450, impact: 2, conf: 0.8, kano: 'core' },
+      { id: 5, title: 'Turnaround & bottleneck analytics dashboard', bucket: 'could', weeks: 2, reach: 150, impact: 1, conf: 0.8, kano: 'core' },
+      { id: 6, title: 'Drag-and-drop conditional flowchart builder', bucket: 'wont', weeks: 4, reach: 80, impact: 0.5, conf: 0.5, kano: 'skip' }
+    ]
   };
 }
-
-let state = loadState();
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
+    if (!raw) return sampleData();
     const parsed = JSON.parse(raw);
-    return Object.assign(defaultState(), parsed);
+    if (!parsed || !Array.isArray(parsed.features)) return sampleData();
+    return parsed;
   } catch (e) {
-    return defaultState();
+    return sampleData();
   }
 }
 
-function persistState() {
+let state = loadState();
+
+function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    const el = document.getElementById('save-indicator');
-    if (el) {
-      el.textContent = 'Saved ✓';
-      clearTimeout(window._saveTimer);
-      window._saveTimer = setTimeout(() => { el.textContent = 'Saved locally'; }, 1200);
-    }
   } catch (e) {}
-}
-
-function uid() {
-  return 'f_' + Math.random().toString(36).slice(2, 9);
 }
 
 function esc(str) {
@@ -1081,565 +871,330 @@ function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
-function riceScoreOf(f) {
-  const r = parseFloat(f.reach) || 0;
-  const i = parseFloat(f.impact) || 0;
-  const c = parseFloat(f.confidence) || 0;
-  const e = parseFloat(f.effort) || 0;
-  if (!r || !i || !c || !e) return null;
-  return Math.round((r * i * c) / e);
+function calcScore(f) {
+  return Math.round(((f.reach || 0) * (f.impact || 0) * (f.conf || 0)) / (f.weeks || 1));
 }
 
-function buildBriefText() {
-  const { q1, q2, q3, q4 } = state.context;
-  const parts = [];
-  if (q1.trim()) parts.push(q1.trim().replace(/\.$/, '') + '.');
-  if (q2.trim()) parts.push('Core problem: ' + q2.trim().replace(/\.$/, '') + '.');
-  if (q3.trim()) parts.push('6-month target: ' + q3.trim().replace(/\.$/, '') + '.');
-  if (q4.trim()) parts.push('Constraints: ' + q4.trim().replace(/\.$/, '') + '.');
-  return parts.join(' ');
-}
-
-function switchTab(tab) {
-  const order = ['context', 'moscow', 'rice', 'kano', 'bizcase'];
-  document.querySelectorAll('.wb-tab').forEach((btn, idx) => {
-    btn.classList.toggle('active', order[idx] === tab);
+function go(step) {
+  currentStep = step;
+  ['scope', 'rank', 'kano', 'agree'].forEach(s => {
+    document.getElementById('step-' + s).classList.toggle('active', s === step);
+    document.getElementById('nav-' + s).classList.toggle('active', s === step);
   });
-  order.forEach(id => {
-    const page = document.getElementById('tab-' + id);
-    if (page) page.classList.toggle('active', id === tab);
-  });
+  render();
 }
 
-function toggleDrawer(open) {
-  document.getElementById('ref-drawer').classList.toggle('open', open);
-  document.getElementById('drawer-backdrop').classList.toggle('open', open);
+function saveMeta() {
+  state.name = document.getElementById('proj-name').value;
+  state.goal = document.getElementById('proj-goal').value;
+  state.budget = parseFloat(document.getElementById('budget-wks').value) || 1;
+  persist();
+  renderMeter();
+  if (currentStep === 'agree') renderAgree();
 }
 
-function updateMeta() {
-  state.project = document.getElementById('meta-project').value;
-  state.release = document.getElementById('meta-release').value;
-  state.period = document.getElementById('meta-period').value;
-  const capVal = parseFloat(document.getElementById('meta-capacity').value);
-  state.capacity = isNaN(capVal) ? 0 : capVal;
-  const segEl = document.getElementById('meta-segment');
-  if (segEl) state.segment = segEl.value;
-  persistState();
-  renderSanity();
-}
-
-function updateContext() {
-  state.context.q1 = document.getElementById('ctx-q1').value;
-  state.context.q2 = document.getElementById('ctx-q2').value;
-  state.context.q3 = document.getElementById('ctx-q3').value;
-  state.context.q4 = document.getElementById('ctx-q4').value;
-  persistState();
-  renderBriefBanners();
-}
-
-function updateNotes() {
-  state.notes.moscow = document.getElementById('notes-moscow').value;
-  state.notes.rice = document.getElementById('notes-rice').value;
-  state.notes.kano = document.getElementById('notes-kano').value;
-  state.notes.biz = document.getElementById('notes-biz').value;
-  persistState();
-}
-
-function addFeature() {
-  const input = document.getElementById('new-feat-name');
-  const name = input.value.trim();
-  if (!name) {
-    input.focus();
+function addItem() {
+  const inp = document.getElementById('new-item');
+  const val = inp.value.trim();
+  if (!val) {
+    inp.focus();
     return;
   }
-  const moscow = document.getElementById('new-feat-bucket').value;
-  const outcome = document.getElementById('new-feat-outcome').value;
-  state.features.push({
-    id: uid(),
-    name,
-    moscow,
-    outcome,
-    reach: '',
-    impact: '2',
-    confidence: '0.8',
-    effort: '0.5',
-    kano: moscow === 'must' ? 'basic' : 'performance',
-    kanoReason: '',
-    bizWhat: '',
-    bizMetric: '',
-    bizIfThen: '',
-    bizCost: ''
+  state.features.unshift({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    title: val,
+    bucket: 'must',
+    weeks: 1,
+    reach: 500,
+    impact: 2,
+    conf: 0.8,
+    kano: 'core'
   });
-  input.value = '';
-  input.focus();
-  persistState();
-  renderAll();
+  inp.value = '';
+  inp.focus();
+  persist();
+  render();
 }
 
-function removeFeature(id) {
-  state.features = state.features.filter(f => f.id !== id);
-  persistState();
-  renderAll();
-}
-
-function updateFeatureField(id, field, value) {
-  const f = state.features.find(item => item.id === id);
+function update(id, field, val) {
+  const f = state.features.find(x => x.id === id);
   if (!f) return;
-  f[field] = value;
-  persistState();
-  if (field === 'moscow') {
-    renderAll();
-  } else if (field === 'reach' || field === 'impact' || field === 'confidence' || field === 'effort') {
-    renderSanity();
-    renderRiceScoresInPlace();
-  } else if (field === 'kano') {
-    renderSanity();
-    renderKano();
-  }
+  f[field] = val;
+  persist();
+  render();
 }
 
-function sortFeaturesByRice() {
-  state.features.sort((a, b) => {
-    const sa = riceScoreOf(a);
-    const sb = riceScoreOf(b);
-    if (sa === null && sb === null) return 0;
-    if (sa === null) return 1;
-    if (sb === null) return -1;
-    return sb - sa;
-  });
-  persistState();
-  renderAll();
+function del(id) {
+  state.features = state.features.filter(x => x.id !== id);
+  persist();
+  render();
 }
 
-function renderBriefBanners() {
-  const text = buildBriefText();
-  const preview = document.getElementById('ctx-preview');
-  const previewText = document.getElementById('ctx-preview-text');
-  if (preview && previewText) {
-    preview.classList.toggle('visible', Boolean(text));
-    previewText.textContent = text;
-  }
-  document.querySelectorAll('[data-brief-banner]').forEach(el => {
-    el.classList.toggle('visible', Boolean(text));
-  });
-  document.querySelectorAll('[data-brief-text]').forEach(el => {
-    el.textContent = text;
-  });
+function sortByScore() {
+  state.features.sort((a, b) => calcScore(b) - calcScore(a));
+  persist();
+  render();
 }
 
-function renderSanity() {
-  const counts = { must: 0, should: 0, could: 0, wont: 0 };
-  let mustEffort = 0;
-  const alerts = [];
-
-  state.features.forEach(f => {
-    if (counts[f.moscow] !== undefined) counts[f.moscow]++;
-    if (f.moscow === 'must') {
-      mustEffort += parseFloat(f.effort) || 0;
-    }
-    if ((f.moscow === 'must' || f.moscow === 'should') && f.kano === 'indifferent') {
-      alerts.push(`Scope conflict: "${f.name}" is marked Indifferent in Kano but sits in ${f.moscow.toUpperCase()} HAVE.`);
-    }
-    if ((f.moscow === 'could' || f.moscow === 'wont') && f.kano === 'basic') {
-      alerts.push(`Table-stakes risk: "${f.name}" is classified as Basic (Must-be) in Kano but deferred to ${f.moscow.toUpperCase()} HAVE.`);
-    }
-  });
-
-  if (state.features.length >= 3 && counts.wont === 0) {
-    alerts.push('Scope creep warning: "Won\'t Have" is empty. Lock at least one explicit cut for this release.');
-  }
-  if (state.capacity > 0 && mustEffort > state.capacity) {
-    alerts.push(`Capacity exceeded: Must-Have effort (${mustEffort.toFixed(1)}m) exceeds team capacity (${state.capacity.toFixed(1)}m) by ${(mustEffort - state.capacity).toFixed(1)} person-months.`);
-  }
-
-  document.getElementById('sanity-counts').innerHTML = `
-    <span class="wb-chip must">Must: ${counts.must}</span>
-    <span class="wb-chip should">Should: ${counts.should}</span>
-    <span class="wb-chip could">Could: ${counts.could}</span>
-    <span class="wb-chip wont">Won't: ${counts.wont}</span>
-  `;
-
-  const capEl = document.getElementById('sanity-capacity');
-  if (state.capacity > 0) {
-    const over = mustEffort > state.capacity;
-    capEl.className = 'wb-cap' + (over ? ' over' : '');
-    capEl.textContent = `Must-Have Load: ${mustEffort.toFixed(1)} / ${state.capacity.toFixed(1)} person-months`;
-  } else {
-    capEl.className = 'wb-cap';
-    capEl.textContent = `Must-Have Load: ${mustEffort.toFixed(1)} person-months`;
-  }
-
-  const alertWrap = document.getElementById('sanity-alerts');
-  alertWrap.classList.toggle('has-alerts', alerts.length > 0);
-  alertWrap.innerHTML = alerts.map(a => `<div class="wb-alert">${esc(a)}</div>`).join('');
+function loadSample() {
+  state = sampleData();
+  persist();
+  hydrateHeader();
+  render();
 }
 
-function renderMoscow() {
-  const buckets = ['must', 'should', 'could', 'wont'];
-  buckets.forEach(b => {
-    const list = state.features.filter(f => f.moscow === b);
-    document.getElementById('count-' + b).textContent = list.length + (list.length === 1 ? ' item' : ' items');
-    const container = document.getElementById('bucket-' + b);
-    if (!list.length) {
-      container.innerHTML = `<div class="empty-hint">No items in this bucket yet.</div>`;
-      return;
-    }
-    container.innerHTML = list.map(f => `
-      <div class="m-card">
-        <div class="m-card-top">
-          <input class="m-name-input" type="text" value="${esc(f.name)}" onchange="updateFeatureField('${f.id}','name',this.value);renderAll();" />
-          <button class="icon-del" type="button" title="Remove feature" onclick="removeFeature('${f.id}')">&times;</button>
+function clearAll() {
+  if (!confirm('Clear all items and start a blank session?')) return;
+  state = { name: '', goal: '', budget: 6, features: [] };
+  persist();
+  hydrateHeader();
+  render();
+}
+
+function hydrateHeader() {
+  document.getElementById('proj-name').value = state.name || '';
+  document.getElementById('proj-goal').value = state.goal || '';
+  document.getElementById('budget-wks').value = state.budget || 6;
+}
+
+function renderMeter() {
+  const budget = parseFloat(state.budget) || 6;
+  const used = state.features
+    .filter(f => f.bucket === 'must')
+    .reduce((s, f) => s + (parseFloat(f.weeks) || 0), 0);
+  const over = used > budget;
+  const pct = Math.min(100, Math.round((used / budget) * 100));
+
+  const bar = document.getElementById('time-bar');
+  bar.style.width = pct + '%';
+  bar.classList.toggle('over', over);
+
+  const lbl = document.getElementById('time-label');
+  lbl.textContent = `${used} / ${budget} wks`;
+  lbl.classList.toggle('over', over);
+}
+
+function renderScope() {
+  document.getElementById('scope-lanes').innerHTML = LANES.map(lane => {
+    const list = state.features.filter(f => f.bucket === lane.key);
+    return `
+      <div class="pmw-lane"
+           ondragover="event.preventDefault()"
+           ondrop="if(dragId){update(dragId,'bucket','${lane.key}');dragId=null;}">
+        <div class="pmw-lane-head">
+          <div class="pmw-lane-left">
+            <span class="pmw-dot" style="background:${lane.dot}"></span>
+            <span class="pmw-lane-title">${lane.title}</span>
+            <span class="pmw-lane-sub">&middot; ${lane.sub}</span>
+          </div>
+          <span class="pmw-lane-count">${list.length} ${list.length === 1 ? 'item' : 'items'}</span>
         </div>
-        <div class="m-card-controls">
-          <select class="mini-select" onchange="updateFeatureField('${f.id}','moscow',this.value)">
-            <option value="must" ${f.moscow==='must'?'selected':''}>Must Have</option>
-            <option value="should" ${f.moscow==='should'?'selected':''}>Should Have</option>
-            <option value="could" ${f.moscow==='could'?'selected':''}>Could Have</option>
-            <option value="wont" ${f.moscow==='wont'?'selected':''}>Won't Have</option>
-          </select>
-          <select class="mini-select" onchange="updateFeatureField('${f.id}','outcome',this.value)">
-            <option value="retention" ${f.outcome==='retention'?'selected':''}>Retention</option>
-            <option value="growth" ${f.outcome==='growth'?'selected':''}>Growth</option>
-            <option value="revenue" ${f.outcome==='revenue'?'selected':''}>Revenue</option>
-            <option value="efficiency" ${f.outcome==='efficiency'?'selected':''}>Efficiency</option>
-          </select>
+
+        <div>
+          ${list.map(f => `
+            <div class="pmw-lane-row"
+                 draggable="true"
+                 ondragstart="dragId=${f.id}">
+              <input class="pmw-row-title-input"
+                     type="text"
+                     value="${esc(f.title)}"
+                     onchange="update(${f.id},'title',this.value)" />
+
+              <div class="pmw-row-controls">
+                <div class="pmw-bucket-group">
+                  ${LANES.map(c => `
+                    <button type="button"
+                            class="pmw-bucket-opt ${f.bucket === c.key ? 'active' : ''}"
+                            onclick="update(${f.id},'bucket','${c.key}')">
+                      ${c.title.split(' ')[0]}
+                    </button>
+                  `).join('')}
+                </div>
+                <button type="button"
+                        class="pmw-del-btn"
+                        title="Remove"
+                        onclick="del(${f.id})">&times;</button>
+              </div>
+            </div>
+          `).join('') || `<div class="pmw-lane-empty">Empty — drag an item here or switch its bucket</div>`}
         </div>
       </div>
-    `).join('');
-  });
-}
-
-function renderRice() {
-  const active = state.features.filter(f => f.moscow !== 'wont');
-  const tbody = document.getElementById('rice-tbody');
-  if (!active.length) {
-    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-hint" style="padding:12px;">Add Must / Should / Could features in Tab 02 (or click "Load Sample" above) to score them here.</div></td></tr>`;
-    return;
-  }
-  tbody.innerHTML = active.map((f, idx) => {
-    const score = riceScoreOf(f);
-    const cls = score === null ? '' : (score >= 1500 ? 'high' : (score >= 500 ? 'mid' : ''));
-    return `
-      <tr>
-        <td><span class="rice-rank">${idx + 1}</span></td>
-        <td>
-          <strong>${esc(f.name)}</strong>
-          <div class="kano-feat-meta">${esc(f.moscow.toUpperCase())} &middot; ${esc(f.outcome)}</div>
-        </td>
-        <td><input class="tbl-input" type="number" min="0" placeholder="500" value="${esc(f.reach)}" oninput="updateFeatureField('${f.id}','reach',this.value)" /></td>
-        <td>
-          <select class="tbl-select" onchange="updateFeatureField('${f.id}','impact',this.value)">
-            <option value="3" ${String(f.impact)==='3'?'selected':''}>3 &mdash; Massive</option>
-            <option value="2" ${String(f.impact)==='2'?'selected':''}>2 &mdash; High</option>
-            <option value="1" ${String(f.impact)==='1'?'selected':''}>1 &mdash; Medium</option>
-            <option value="0.5" ${String(f.impact)==='0.5'?'selected':''}>0.5 &mdash; Low</option>
-            <option value="0.25" ${String(f.impact)==='0.25'?'selected':''}>0.25 &mdash; Minimal</option>
-          </select>
-        </td>
-        <td>
-          <select class="tbl-select" onchange="updateFeatureField('${f.id}','confidence',this.value)">
-            <option value="1" ${String(f.confidence)==='1'?'selected':''}>100% &mdash; Data</option>
-            <option value="0.8" ${String(f.confidence)==='0.8'?'selected':''}>80% &mdash; Informed</option>
-            <option value="0.5" ${String(f.confidence)==='0.5'?'selected':''}>50% &mdash; Bet</option>
-          </select>
-        </td>
-        <td><input class="tbl-input" type="number" min="0.1" step="0.25" placeholder="0.5" value="${esc(f.effort)}" oninput="updateFeatureField('${f.id}','effort',this.value)" /></td>
-        <td><span class="rice-score-pill ${cls}" id="rice-score-${f.id}">${score === null ? '—' : score.toLocaleString()}</span></td>
-      </tr>
     `;
   }).join('');
 }
 
-function renderRiceScoresInPlace() {
-  state.features.forEach(f => {
-    const el = document.getElementById('rice-score-' + f.id);
-    if (!el) return;
-    const score = riceScoreOf(f);
-    el.textContent = score === null ? '—' : score.toLocaleString();
-    el.className = 'rice-score-pill ' + (score === null ? '' : (score >= 1500 ? 'high' : (score >= 500 ? 'mid' : '')));
-  });
+function renderRank() {
+  const inPlay = state.features.filter(f => f.bucket === 'must' || f.bucket === 'should');
+  const tbody = document.getElementById('rank-tbody');
+  if (!inPlay.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">Add Must or Should items in Step 1 first.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = inPlay.map((f, idx) => `
+    <tr>
+      <td><span class="pmw-rank-num">${idx + 1}</span></td>
+      <td>
+        <div class="pmw-feat-cell-title">${esc(f.title)}</div>
+        <div class="pmw-feat-cell-sub">${esc(f.bucket)}</div>
+      </td>
+      <td>
+        <select class="pmw-ctrl-select" onchange="update(${f.id},'weeks',parseFloat(this.value))">
+          <option value="0.5" ${f.weeks===0.5?'selected':''}>0.5 wks</option>
+          <option value="1" ${f.weeks===1?'selected':''}>1 week</option>
+          <option value="2" ${f.weeks===2?'selected':''}>2 weeks</option>
+          <option value="3" ${f.weeks===3?'selected':''}>3 weeks</option>
+          <option value="4" ${f.weeks===4?'selected':''}>4+ weeks</option>
+        </select>
+      </td>
+      <td>
+        <select class="pmw-ctrl-select" onchange="update(${f.id},'impact',parseFloat(this.value))">
+          <option value="0.5" ${f.impact===0.5?'selected':''}>Low</option>
+          <option value="1" ${f.impact===1?'selected':''}>Medium</option>
+          <option value="2" ${f.impact===2?'selected':''}>High</option>
+          <option value="3" ${f.impact===3?'selected':''}>Massive</option>
+        </select>
+      </td>
+      <td>
+        <select class="pmw-ctrl-select" onchange="update(${f.id},'conf',parseFloat(this.value))">
+          <option value="0.5" ${f.conf===0.5?'selected':''}>Guess (50%)</option>
+          <option value="0.8" ${f.conf===0.8?'selected':''}>Likely (80%)</option>
+          <option value="1" ${f.conf===1?'selected':''}>Proven (100%)</option>
+        </select>
+      </td>
+      <td>
+        <input class="pmw-ctrl-num"
+               type="number"
+               min="0"
+               step="50"
+               value="${esc(f.reach)}"
+               onchange="update(${f.id},'reach',parseFloat(this.value)||0)" />
+      </td>
+      <td style="text-align: right;">
+        <span class="pmw-score-val">${calcScore(f).toLocaleString()}</span>
+      </td>
+    </tr>
+  `).join('');
 }
 
 function renderKano() {
-  const wrap = document.getElementById('kano-list');
+  const box = document.getElementById('kano-rows');
   if (!state.features.length) {
-    wrap.innerHTML = `<div class="empty-hint">Add features in Tab 02 (or click "Load Sample") to classify user value here.</div>`;
+    box.innerHTML = `<div class="pmw-lane-empty" style="padding:24px;">Add features in Step 1 first.</div>`;
     return;
   }
-  wrap.innerHTML = state.features.map(f => `
-    <div class="kano-row" data-kano="${esc(f.kano || 'basic')}">
+
+  box.innerHTML = state.features.map(f => {
+    const conflict = (f.bucket === 'must' || f.bucket === 'should') && f.kano === 'skip';
+    return `
+      <div class="pmw-kano-row">
+        <div class="pmw-kano-left">
+          <div class="pmw-kano-title">${esc(f.title)}</div>
+          <div class="pmw-kano-meta">
+            <span class="pmw-kano-bucket">${esc(f.bucket)}</span>
+            <span class="pmw-kano-warn ${conflict ? 'visible' : ''}">&middot; Low-value item in active scope</span>
+          </div>
+        </div>
+
+        <div class="pmw-kano-options">
+          ${KANO_OPTS.map(c => `
+            <button type="button"
+                    class="pmw-kano-btn ${f.kano === c.k ? 'active' : ''}"
+                    onclick="update(${f.id},'kano','${c.k}')">
+              ${c.l}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAgree() {
+  const name = state.name || 'Untitled Project';
+  const goal = state.goal || '—';
+  const budget = parseFloat(state.budget) || 6;
+  const musts = state.features.filter(f => f.bucket === 'must').sort((a, b) => calcScore(b) - calcScore(a));
+  const later = state.features.filter(f => f.bucket === 'should' || f.bucket === 'could');
+  const cuts = state.features.filter(f => f.bucket === 'wont');
+  const used = musts.reduce((s, f) => s + (parseFloat(f.weeks) || 0), 0);
+
+  document.getElementById('signoff-doc').innerHTML = `
+    <div class="pmw-doc-head">
       <div>
-        <div class="kano-feat-name">${esc(f.name)}</div>
-        <div class="kano-feat-meta">MoSCoW: ${esc(f.moscow.toUpperCase())} &middot; RICE: ${riceScoreOf(f) ?? '—'}</div>
+        <div class="pmw-doc-kicker">Scope Agreement</div>
+        <h2 class="pmw-doc-title">${esc(name)}</h2>
       </div>
-      <select class="wb-select" onchange="updateFeatureField('${f.id}','kano',this.value)">
-        <option value="basic" ${f.kano==='basic'?'selected':''}>Basic (Table Stakes)</option>
-        <option value="performance" ${f.kano==='performance'?'selected':''}>Performance (Linear)</option>
-        <option value="delighter" ${f.kano==='delighter'?'selected':''}>Delighter (Wow)</option>
-        <option value="indifferent" ${f.kano==='indifferent'?'selected':''}>Indifferent (Cut)</option>
-      </select>
-      <input class="wb-input" type="text" placeholder="Why? What happens if this is absent vs. shipped?" value="${esc(f.kanoReason)}" oninput="updateFeatureField('${f.id}','kanoReason',this.value)" />
+      <span class="pmw-doc-badge">Committed: ${used} of ${budget} weeks</span>
     </div>
-  `).join('');
-}
 
-function renderBizCase() {
-  const musts = state.features.filter(f => f.moscow === 'must');
-  const wrap = document.getElementById('biz-list');
-  if (!musts.length) {
-    wrap.innerHTML = `<div class="empty-hint">Features placed in <strong>Must Have</strong> automatically appear here for IF-THEN business case sign-off.</div>`;
-    return;
-  }
-  wrap.innerHTML = musts.map(f => `
-    <div class="biz-item">
-      <div class="biz-item-head">
-        <span class="biz-item-title">${esc(f.name)}</span>
-        <span class="wb-chip must">Must Have &middot; ${esc(f.outcome)} &middot; RICE: ${riceScoreOf(f) ?? '—'}</span>
+    <div>
+      <div class="pmw-doc-sec-lbl" style="color:var(--text-muted);">Goal</div>
+      <p style="font-size:16px;color:var(--text);">${esc(goal)}</p>
+    </div>
+
+    <div>
+      <div class="pmw-doc-sec-lbl" style="color:#1e8449;">1. Committed for Launch (${musts.length})</div>
+      ${musts.map((f, i) => `
+        <div class="pmw-doc-row">
+          <span><strong>${i + 1}.</strong> ${esc(f.title)}</span>
+          <span class="pmw-doc-wks">${f.weeks} wk${f.weeks === 1 ? '' : 's'}</span>
+        </div>
+      `).join('') || `<p class="pmw-subtext">None selected.</p>`}
+    </div>
+
+    <div class="pmw-doc-two-col">
+      <div>
+        <div class="pmw-doc-sec-lbl" style="color:var(--accent);">2. Parked for Next Phase (${later.length})</div>
+        ${later.map(f => `<div class="pmw-doc-row">${esc(f.title)}</div>`).join('') || `<p class="pmw-subtext">None.</p>`}
       </div>
-      <div class="biz-grid">
-        <div class="biz-cell">
-          <span class="wb-label">1. Business Outcome Driven</span>
-          <textarea class="wb-textarea" placeholder="Why does this matter to the business right now?" oninput="updateFeatureField('${f.id}','bizWhat',this.value)">${esc(f.bizWhat)}</textarea>
-        </div>
-        <div class="biz-cell">
-          <span class="wb-label">2. Target Metric &amp; Direction</span>
-          <textarea class="wb-textarea" placeholder="Which metric moves, and by roughly how much?" oninput="updateFeatureField('${f.id}','bizMetric',this.value)">${esc(f.bizMetric)}</textarea>
-        </div>
-        <div class="biz-cell">
-          <span class="wb-label">3. IF-THEN Downstream Effect</span>
-          <textarea class="wb-textarea" placeholder="IF we ship this, THEN what happens across users, ops, and system?" oninput="updateFeatureField('${f.id}','bizIfThen',this.value)">${esc(f.bizIfThen)}</textarea>
-        </div>
-        <div class="biz-cell">
-          <span class="wb-label">4. Cost of Not Building It</span>
-          <textarea class="wb-textarea" placeholder="What breaks, churns, or stalls if we cut this?" oninput="updateFeatureField('${f.id}','bizCost',this.value)">${esc(f.bizCost)}</textarea>
-        </div>
+
+      <div>
+        <div class="pmw-doc-sec-lbl" style="color:var(--text-muted);">3. Explicitly Out of Scope (${cuts.length})</div>
+        ${cuts.map(f => `<div class="pmw-doc-row pmw-doc-cut">${esc(f.title)}</div>`).join('') || `<p class="pmw-subtext">None locked yet.</p>`}
       </div>
     </div>
-  `).join('');
+  `;
 }
 
-function hydrateInputs() {
-  document.getElementById('meta-project').value = state.project || '';
-  document.getElementById('meta-release').value = state.release || '';
-  document.getElementById('meta-period').value = state.period || '';
-  document.getElementById('meta-capacity').value = state.capacity || '';
-  document.getElementById('meta-segment').value = state.segment || '';
+function buildMarkdown() {
+  const date = new Date().toISOString().slice(0, 10);
+  const name = state.name || 'Untitled Project';
+  const goal = state.goal || '—';
+  const budget = parseFloat(state.budget) || 6;
+  const musts = state.features.filter(f => f.bucket === 'must').sort((a, b) => calcScore(b) - calcScore(a));
+  const shoulds = state.features.filter(f => f.bucket === 'should').sort((a, b) => calcScore(b) - calcScore(a));
+  const coulds = state.features.filter(f => f.bucket === 'could');
+  const cuts = state.features.filter(f => f.bucket === 'wont');
+  const used = musts.reduce((s, f) => s + (parseFloat(f.weeks) || 0), 0);
+  const kanoMap = { basic: 'Table Stakes', core: 'Core Value', wow: 'Wow Factor', skip: 'Skip It' };
 
-  document.getElementById('ctx-q1').value = state.context.q1 || '';
-  document.getElementById('ctx-q2').value = state.context.q2 || '';
-  document.getElementById('ctx-q3').value = state.context.q3 || '';
-  document.getElementById('ctx-q4').value = state.context.q4 || '';
+  return `# Scope Agreement: ${name}
+**Date:** ${date} | **Committed Time:** ${used} of ${budget} weeks
 
-  document.getElementById('notes-moscow').value = state.notes.moscow || '';
-  document.getElementById('notes-rice').value = state.notes.rice || '';
-  document.getElementById('notes-kano').value = state.notes.kano || '';
-  document.getElementById('notes-biz').value = state.notes.biz || '';
-}
-
-function renderAll() {
-  hydrateInputs();
-  renderBriefBanners();
-  renderSanity();
-  renderMoscow();
-  renderRice();
-  renderKano();
-  renderBizCase();
-}
-
-function loadSampleSession() {
-  state = {
-    project: 'ApprovalFlow — Multi-University Sign-Offs',
-    release: '6-Week Production v1',
-    period: 'per semester',
-    segment: 'University deans, senate committees, and non-technical administrators',
-    capacity: 3.0,
-    context: {
-      q1: 'ApprovalFlow routes formal academic and policy documents across university departments, deans, and senate committees',
-      q2: 'Email chains lose track of which exact document version was approved, and minor edits force the whole approval chain to restart from step 1',
-      q3: 'Working prototype in 2 weeks, production launch in 6 weeks, and 100% version certainty on approved institutional records',
-      q4: '6-week hard deadline, strict per-university database isolation, and senior officials who will not configure flowchart builders'
-    },
-    notes: {
-      moscow: 'Client initially asked for custom workflow scripting and SLA charts; swapped both out of v1 so per-university isolation and in-browser Office editing fit inside the 6-week window.',
-      rice: 'Reach reflects active faculty/admin reviewers across participating institutions per semester.',
-      kano: 'Resuming at the exact stage of rejection is our standout Delighter—deans immediately felt the time saved during the Week 2 prototype demo.',
-      biz: 'Focusing v1 strictly on version certainty, natural-language routing, and rejection-resume hits the 6-week government launch window within 2.5 person-months (leaving 0.5m buffer).'
-    },
-    features: [
-      {
-        id: uid(),
-        name: 'Separate "Review" (feedback) from "Approval" (sign-off)',
-        moscow: 'must',
-        outcome: 'retention',
-        reach: '1200',
-        impact: '3',
-        confidence: '1',
-        effort: '0.75',
-        kano: 'basic',
-        kanoReason: 'Table stakes for institutional governance—commentary cannot be mistaken for authorization.',
-        bizWhat: 'Matches real university governance so committees trust the digital record.',
-        bizMetric: '100% of multi-step workflows end with an explicit final authorization record.',
-        bizIfThen: 'IF feedback is distinct from sign-off, THEN reviewers comment freely without stalling or falsely approving drafts.',
-        bizCost: 'Officials refuse to adopt and fall back to wet-ink signatures and email threads.'
-      },
-      {
-        id: uid(),
-        name: 'Rejection resumes at the rejecting stage (skip prior sign-offs)',
-        moscow: 'must',
-        outcome: 'efficiency',
-        reach: '900',
-        impact: '3',
-        confidence: '1',
-        effort: '0.75',
-        kano: 'delighter',
-        kanoReason: 'Eliminates weeks of redundant re-approvals when a Dean requests a small wording fix.',
-        bizWhat: 'Removes the #1 bottleneck in multi-stage academic document turnarounds.',
-        bizMetric: 'Cuts revision turnaround time from weeks to days.',
-        bizIfThen: 'IF v2 routes straight back to the Dean who rejected v1, THEN prior professors are not spammed while v1-v2 history stays intact.',
-        bizCost: 'Every minor typo resets the entire chain, causing faculty frustration and abandonment.'
-      },
-      {
-        id: uid(),
-        name: 'Per-university isolated workspaces + in-browser Office editing',
-        moscow: 'must',
-        outcome: 'revenue',
-        reach: '1200',
-        impact: '2',
-        confidence: '0.8',
-        effort: '1.0',
-        kano: 'basic',
-        kanoReason: 'Mandatory security & usability requirement for institutional sign-off.',
-        bizWhat: 'Unlocks government contract sign-off and prevents downloaded file version drift.',
-        bizMetric: 'Zero cross-institution data leaks; zero off-platform Word edits.',
-        bizIfThen: 'IF reviewers edit inside the gated workflow, THEN every version stays tied to the approval chain.',
-        bizCost: 'Fails institutional security review; blocks production deployment.'
-      },
-      {
-        id: uid(),
-        name: 'Authorized mid-flight step insertion',
-        moscow: 'should',
-        outcome: 'efficiency',
-        reach: '450',
-        impact: '2',
-        confidence: '0.8',
-        effort: '0.5',
-        kano: 'performance',
-        kanoReason: 'Lets permitted leads add a missing legal/finance review without restarting.',
-        bizWhat: '', bizMetric: '', bizIfThen: '', bizCost: ''
-      },
-      {
-        id: uid(),
-        name: 'SLA & weekday bottleneck analytics dashboard',
-        moscow: 'could',
-        outcome: 'efficiency',
-        reach: '150',
-        impact: '1',
-        confidence: '0.8',
-        effort: '0.75',
-        kano: 'performance',
-        kanoReason: 'Useful once volume accumulates; step timestamps are already recorded so UI can wait for v2.',
-        bizWhat: '', bizMetric: '', bizIfThen: '', bizCost: ''
-      },
-      {
-        id: uid(),
-        name: 'Drag-and-drop conditional flowchart builder',
-        moscow: 'wont',
-        outcome: 'growth',
-        reach: '80',
-        impact: '0.5',
-        confidence: '0.5',
-        effort: '2.0',
-        kano: 'indifferent',
-        kanoReason: 'Non-technical administrators do not want to program flowcharts; high build cost and hurts UX.',
-        bizWhat: '', bizMetric: '', bizIfThen: '', bizCost: ''
-      }
-    ]
-  };
-  persistState();
-  renderAll();
-}
-
-function resetSession() {
-  if (!confirm('Clear current scoping session and start fresh?')) return;
-  state = defaultState();
-  persistState();
-  renderAll();
-}
-
-function generateMarkdownString() {
-  const now = new Date().toISOString().slice(0, 10);
-  const proj = state.project || 'Untitled Product';
-  const rel = state.release || 'Unspecified Release';
-  const brief = buildBriefText();
-  const listBucket = (b) => {
-    const arr = state.features.filter(f => f.moscow === b);
-    return arr.length ? arr.map(f => `- **${f.name}** _(${f.outcome})_`).join('\n') : '- _(none)_';
-  };
-  const activeRice = state.features.filter(f => f.moscow !== 'wont');
-  const musts = state.features.filter(f => f.moscow === 'must');
-  const mustEffort = musts.reduce((sum, f) => sum + (parseFloat(f.effort) || 0), 0);
-
-  return `# PM Scoping & Prioritization: ${proj}
-**Release:** ${rel} | **Generated:** ${now} | **Must-Have Load:** ${mustEffort.toFixed(1)}${state.capacity ? ' / ' + state.capacity.toFixed(1) : ''} person-months
+## Goal
+${goal}
 
 ---
 
-## 1. Context Brief
-${brief || '_(No context brief entered)_'}
+## 1. Committed for Launch (Must Have)
+${musts.length ? musts.map((f, i) => `${i + 1}. **${f.title}** — ${f.weeks} wk${f.weeks === 1 ? '' : 's'} _(Score: ${calcScore(f)}, Value: ${kanoMap[f.kano] || f.kano})_`).join('\n') : '_None_'}
 
----
+## 2. Parked for Next Phase
+**Should Have:**
+${shoulds.length ? shoulds.map(f => `- ${f.title} (${f.weeks} wk${f.weeks === 1 ? '' : 's'}, Score: ${calcScore(f)})`).join('\n') : '- _None_'}
 
-## 2. MoSCoW Scope Boundaries
+**Could Have:**
+${coulds.length ? coulds.map(f => `- ${f.title}`).join('\n') : '- _None_'}
 
-### Must Have
-${listBucket('must')}
-
-### Should Have
-${listBucket('should')}
-
-### Could Have
-${listBucket('could')}
-
-### Won't Have (This Time)
-${listBucket('wont')}
-
-${state.notes.moscow ? `\n**Scope Trade-Off Notes:**\n${state.notes.moscow}\n` : ''}
----
-
-## 3. RICE Build Sequence (${state.period || 'per period'})
-
-| Rank | Feature | Bucket | Reach | Impact | Confidence | Effort (m) | RICE Score |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-${activeRice.length ? activeRice.map((f, idx) => `| ${idx + 1} | ${f.name} | ${f.moscow.toUpperCase()} | ${f.reach || '—'} | ${f.impact || '—'} | ${f.confidence ? Math.round(parseFloat(f.confidence)*100)+'%' : '—'} | ${f.effort || '—'} | **${riceScoreOf(f) ?? '—'}** |`).join('\n') : '| — | _(none)_ | — | — | — | — | — | — |'}
-
-${state.notes.rice ? `\n**Estimation Assumptions:**\n${state.notes.rice}\n` : ''}
----
-
-## 4. Kano Value Classification (${state.segment || 'All segments'})
-
-| Feature | Kano Category | MoSCoW | Reasoning |
-| :--- | :--- | :--- | :--- |
-${state.features.length ? state.features.map(f => `| ${f.name} | ${f.kano || '—'} | ${f.moscow.toUpperCase()} | ${f.kanoReason || '—'} |`).join('\n') : '| _(none)_ | — | — | — |'}
-
-${state.notes.kano ? `\n**Kano Summary:**\n${state.notes.kano}\n` : ''}
----
-
-## 5. Business Cases (Must-Have IF-THEN)
-
-${musts.length ? musts.map(f => `### ${f.name}
-- **Outcome Driven:** ${f.bizWhat || '—'}
-- **Target Metric:** ${f.bizMetric || '—'}
-- **IF-THEN Chain:** ${f.bizIfThen || '—'}
-- **Cost of Inaction:** ${f.bizCost || '—'}
-`).join('\n') : '_(No Must-Have items)_'}
-
-${state.notes.biz ? `### Executive Summary\n${state.notes.biz}\n` : ''}`;
+## 3. Explicitly Out of Scope (This Release)
+${cuts.length ? cuts.map(f => `- ~~${f.title}~~`).join('\n') : '- _None_'}
+`;
 }
 
 function copyMarkdown() {
-  const md = generateMarkdownString();
-  navigator.clipboard.writeText(md).then(() => {
-    const btn = document.getElementById('copy-md-btn');
+  navigator.clipboard.writeText(buildMarkdown()).then(() => {
+    const btn = document.getElementById('copy-btn');
     const orig = btn.textContent;
     btn.textContent = 'Copied ✓';
     setTimeout(() => { btn.textContent = orig; }, 1400);
@@ -1647,17 +1202,25 @@ function copyMarkdown() {
 }
 
 function downloadMarkdown() {
-  const md = generateMarkdownString();
-  const blob = new Blob([md], { type: 'text/markdown' });
+  const blob = new Blob([buildMarkdown()], { type: 'text/markdown' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const slug = (state.project || 'pm-scoping-session').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = (state.name || 'scope-agreement').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   a.href = url;
   a.download = slug + '.md';
   a.click();
   URL.revokeObjectURL(url);
 }
 
-renderAll();
+function render() {
+  renderMeter();
+  renderScope();
+  renderRank();
+  renderKano();
+  renderAgree();
+}
+
+hydrateHeader();
+render();
 </script>
 {% endraw %}

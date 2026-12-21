@@ -10,37 +10,24 @@ description: "I like making things and then making them work well."
     margin: 0 auto;
     padding: 0 40px;
   }
-  .about-hero {
+  .id-card {
     display: grid;
-    grid-template-columns: 1fr 280px;
-    gap: 64px;
+    grid-template-columns: 108px 1fr;
+    gap: 28px;
     align-items: center;
-    padding: 90px 0 70px;
-    border-bottom: 2px solid var(--border);
-  }
-  .about-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: clamp(40px, 10vw, 96px);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
-    color: var(--text);
-    margin-bottom: 24px;
-    text-wrap: balance;
-  }
-  .about-lead {
-    font-size: 20px;
-    color: var(--text-body);
-    line-height: 1.6;
-    font-weight: 500;
-    text-wrap: pretty;
+    margin-top: 44px;
+    padding: 28px 32px;
+    background: var(--bg-raised);
+    border: 2px solid var(--border);
+    box-shadow: 6px 6px 0 var(--border);
   }
   .about-portrait {
-    aspect-ratio: 4/5;
+    width: 108px;
+    height: 132px;
     background: var(--border);
     border: 2px solid var(--border);
     overflow: hidden;
+    flex-shrink: 0;
   }
   .about-portrait img {
     width: 100%;
@@ -49,22 +36,39 @@ description: "I like making things and then making them work well."
     filter: grayscale(100%);
     transition: filter 0.3s;
   }
-  .about-portrait:hover img {
+  .id-card:hover .about-portrait img {
     filter: grayscale(0%);
+  }
+  .about-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .about-lead {
+    font-size: 17px;
+    color: var(--text-body);
+    line-height: 1.5;
+    font-weight: 500;
+    text-wrap: pretty;
   }
 
   .contact-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-top: 28px;
+    gap: 10px;
+    margin-top: 16px;
     font-family: 'DM Mono', monospace;
-    font-size: 12px;
+    font-size: 11px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
   .contact-links a {
-    padding: 10px 18px;
+    padding: 7px 14px;
     border: 2px solid var(--border);
     background: var(--bg);
     font-weight: 600;
@@ -76,7 +80,8 @@ description: "I like making things and then making them work well."
 
   /* ─── WORK / DISCIPLINES ─── */
   .work-section {
-    padding: 70px 0 100px;
+    padding: 48px 0 100px;
+    border-bottom: none;
   }
   .section-header {
     display: flex;
@@ -213,10 +218,10 @@ description: "I like making things and then making them work well."
   /* ─── RESPONSIVE ─── */
   @media (max-width: 768px) {
     .about-wrap { padding: 0 20px; }
-    .about-hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px 0 40px; }
-    .about-lead { font-size: 17px; }
-    .about-portrait { width: 100%; max-width: 240px; }
-    .work-section { padding: 48px 0 64px; }
+    .id-card { grid-template-columns: 84px 1fr; gap: 18px; padding: 20px; margin-top: 28px; }
+    .about-portrait { width: 84px; height: 104px; }
+    .about-lead { font-size: 15px; }
+    .work-section { padding: 36px 0 64px; }
     .section-header { margin-bottom: 28px; }
     .work-card {
       grid-template-columns: minmax(0, 1fr);
@@ -229,9 +234,12 @@ description: "I like making things and then making them work well."
 </style>
 
 <div class="about-wrap">
-  <header class="about-hero">
+  <header class="id-card">
+    <div class="about-portrait">
+      <img src="/images/headshot-michael.jpg" alt="Michael Ikirodah" />
+    </div>
     <div>
-      <h1 class="about-title">Michael<br>Ikirodah</h1>
+      <h1 class="about-title">Michael Ikirodah</h1>
       <p class="about-lead">
         I like making things and then making them work well.
       </p>
@@ -239,9 +247,6 @@ description: "I like making things and then making them work well."
         <a href="https://github.com/clrzr" target="_blank" rel="noopener">GitHub</a>
         <a href="/contact/">Contact</a>
       </div>
-    </div>
-    <div class="about-portrait">
-      <img src="/images/headshot-michael.jpg" alt="Michael Ikirodah" />
     </div>
   </header>
 
